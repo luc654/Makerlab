@@ -17,7 +17,13 @@ else
         <tbody>
         @foreach (var a in apparaten)
         {
-            <tr><td>@a.Naam</td><td>@a.Locatie</td><td>@a.Status</td></tr>
+            <tr><td>@a.Naam</td><td>@a.Locatie</td><td>@a.Status</td>
+                <td>
+                    <a href='/apparaten/edit/@a.Id' class="btn btn-outline-dark" role="button">
+                        Aanpassen
+                    </a>
+                </td>
+                </tr>
         }
         </tbody>
     </table>

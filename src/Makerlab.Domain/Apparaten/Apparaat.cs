@@ -26,6 +26,17 @@ public abstract class Apparaat
         Status = newStatus;
     }
     
+    public void EditApparaat(string naam, string locatie)
+    {
+        if (string.IsNullOrWhiteSpace(naam))
+            throw new ArgumentException("Naam mag niet leeg zijn.", nameof(naam));
+        if (string.IsNullOrWhiteSpace(locatie))
+            throw new ArgumentException("Locatie mag niet leeg zijn.", nameof(locatie));
+
+        Naam = naam.Trim();
+        Locatie = locatie.Trim();
+    }
+    
 }
 
 
