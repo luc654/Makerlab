@@ -1,0 +1,121 @@
+@page "/apparaten/add"
+@using Makerlab.Domain.Apparaten
+@using Makerlab.Infrastructure
+@using Microsoft.EntityFrameworkCore
+
+@inject IDbContextFactory<MakerLabDBContext> DbFactory
+
+
+@inject NavigationManager NavigationManager
+
+<h1>Apparaat toevoegen</h1>
+<hr />
+
+
+    <EditForm Model="form" OnValidSubmit="SaveApparaat">
+
+        <DataAnnotationsValidator />
+
+        <div class="mb-3">
+            <label for="naam" class="form-label">Naam</label>
+            <div class="col-md-4">
+                <InputText id="naam" class="form-control" @bind-Value="form.Naam" />
+            </div>
+            <ValidationMessage For="@(() => form.Naam)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="locatie" class="form-label">Locatie</label>
+            <div class="col-md-4">
+                <InputText id="locatie" class="form-control" @bind-Value="form.Locatie" />
+            </div>
+            <ValidationMessage For="@(() => form.Locatie)" />
+        </div>
+        
+
+        @if (errorMessage is not null)
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+
+        <div class="form-group">
+            <button type="submit" class="btn btn-primary" disabled="@isSaving">Opslaan</button>
+
+            <button type="button" class="btn btn-light" @onclick="Cancel">Annuleren</button>
+        </div>
+    </EditForm>
+
+@code {
+   
+   
+    private ApparaatForm form = new();
+
+   
+   
+    private bool isLoading = true;
+
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+       
+        isLoading = true;
+        errorMessage = null;
+
+       
+       
+        await using var context = await DbFactory.CreateDbContextAsync();
+       
+    }
+
+   
+    private async Task SaveApparaat()
+    {
+        isSaving = true;
+        errorMessage = null;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+
+           
+           
+           
+           
+           
+            // How do i first make an apparaat model and how can i add this into my database?
+            var apparaat = new Snijder(form.Naam, form.Locatie);
+
+
+            context.Apparaten.Add(apparaat);
+
+           
+           
+            await context.SaveChangesAsync();
+
+            Cancel();
+        }
+        catch (ArgumentException ex)
+        {
+           
+           
+           
+           
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+           
+           
+            isSaving = false;
+        }
+    }
+
+   
+   
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/apparaten");
+    }
+}
