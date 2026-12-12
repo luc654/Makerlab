@@ -1,3 +1,4 @@
+using Makerlab.Application.Apparaten;
 using Makerlab.Infrastructure;
 using Makerlab.Web.Components;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
                        ?? throw new InvalidOperationException("Connection string 'Default' not found.");
 
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddScoped<ApparaatService>();
 
 
 builder.Services.AddRazorComponents()
