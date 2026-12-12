@@ -23,6 +23,11 @@ else
                         Aanpassen
                     </a>
                 </td>
+                <td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" @onclick="() => Verwijder(a.Id)">Verwijderen</button>
+                    </td>
+                </td>
                 </tr>
         }
         </tbody>
@@ -36,5 +41,22 @@ else
     {
         await using var db = await DbFactory.CreateDbContextAsync();
         apparaten = await db.Apparaten.AsNoTracking().ToListAsync();
+    }
+    
+    private async Task Verwijder(int id)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var apparaat = await db.Apparaten.FindAsync(id);
+
+        if (apparaat == null)
+        {
+            return;
+        }
+
+        db.Apparaten.Remove(apparaat);
+        await db.SaveChangesAsync();
+
+        // ! = null forgiving operator, means that apparaten is not null despite being initialized as a ?
+        apparaten!.RemoveAll(a => a.Id == apparaat.Id);
     }
 }
