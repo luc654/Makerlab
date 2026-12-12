@@ -1,9 +1,8 @@
 @page "/apparaten/edit/{apparaatId:int}"
 @using Makerlab.Domain.Apparaten
-@using Makerlab.Infrastructure
-@using Microsoft.EntityFrameworkCore
+@using Makerlab.Application.Apparaten
 
-@inject IDbContextFactory<MakerLabDBContext> DbFactory
+@inject ApparaatService ApparaatService
 
 
 @inject NavigationManager NavigationManager
@@ -88,25 +87,13 @@ yeah i dont know what the fuck is going on either
 *@
     protected override async Task OnParametersSetAsync()
     {
-       
         isLoading = true;
         errorMessage = null;
 
-       
-       
-        await using var context = await DbFactory.CreateDbContextAsync();
-
-       
-       
-       
-        currentApparaat = await context.Apparaten
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Id == ApparaatId);
+        currentApparaat = await ApparaatService.HaalOpAsync(ApparaatId);
 
         if (currentApparaat is not null)
         {
-           
-           
             form = new ApparaatForm
             {
                 Naam = currentApparaat.Naam,
@@ -115,11 +102,8 @@ yeah i dont know what the fuck is going on either
         }
 
         isLoading = false;
-       
-       
     }
 
-   
     private async Task SaveApparaat()
     {
         isSaving = true;
@@ -127,50 +111,26 @@ yeah i dont know what the fuck is going on either
 
         try
         {
-            await using var context = await DbFactory.CreateDbContextAsync();
-
-           
-           
-           
-           
-           
-           
-            var apparaat = await context.Apparaten.FindAsync(ApparaatId);
-            if (apparaat is null)
+            var gelukt = await ApparaatService.AanpassenAsync(ApparaatId, form.Naam, form.Locatie);
+            if (!gelukt)
             {
-               
                 errorMessage = "Dit apparaat bestaat niet meer.";
                 return;
             }
-
-           
-           
-            apparaat.EditApparaat(form.Naam, form.Locatie);
-
-           
-           
-            await context.SaveChangesAsync();
 
             Cancel();
         }
         catch (ArgumentException ex)
         {
-           
-           
-           
-           
+            // Thrown by the domain (EditApparaat) when the input breaks a rule
             errorMessage = ex.Message;
         }
         finally
         {
-           
-           
             isSaving = false;
         }
     }
 
-   
-   
     private void Cancel()
     {
         NavigationManager.NavigateTo("/apparaten");

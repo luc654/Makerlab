@@ -1,10 +1,11 @@
 @page "/apparaten"
-@using Makerlab.Infrastructure
+@using Makerlab.Application.Apparaten
 @using Makerlab.Domain.Apparaten
-@using Microsoft.EntityFrameworkCore
-@inject IDbContextFactory<MakerLabDBContext> DbFactory
+@inject ApparaatService ApparaatService
 
 <h1>Apparaten</h1>
+
+<a href="/apparaten/add" class="btn btn-primary mb-3">Apparaat toevoegen</a>
 
 @if (apparaten is null)
 {
@@ -13,22 +14,24 @@
 else
 {
     <table>
-        <thead><tr><th>Naam</th><th>Locatie</th><th>Status</th><th>Type</th></tr></thead>
+        <thead><tr><th>Naam</th><th>Locatie</th><th>Status</th><th>Type</th><th></th><th></th></tr></thead>
         <tbody>
         @foreach (var a in apparaten)
         {
-            <tr><td>@a.Naam</td><td>@a.Locatie</td><td>@a.Status</td><td>@a.GetType().Name</td>
+            <tr>
+                <td>@a.Naam</td>
+                <td>@a.Locatie</td>
+                <td>@a.Status</td>
+                <td>@a.GetType().Name</td>
                 <td>
                     <a href='/apparaten/edit/@a.Id' class="btn btn-outline-dark" role="button">
                         Aanpassen
                     </a>
                 </td>
                 <td>
-                    <td>
-                        <button class="btn btn-danger btn-sm" @onclick="() => Verwijder(a.Id)">Verwijderen</button>
-                    </td>
+                    <button class="btn btn-danger btn-sm" @onclick="() => Verwijder(a.Id)">Verwijderen</button>
                 </td>
-                </tr>
+            </tr>
         }
         </tbody>
     </table>
@@ -39,24 +42,14 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        await using var db = await DbFactory.CreateDbContextAsync();
-        apparaten = await db.Apparaten.AsNoTracking().ToListAsync();
+        apparaten = await ApparaatService.AlleAsync();
     }
-    
+
     private async Task Verwijder(int id)
     {
-        await using var db = await DbFactory.CreateDbContextAsync();
-        var apparaat = await db.Apparaten.FindAsync(id);
+        await ApparaatService.VerwijderAsync(id);
 
-        if (apparaat == null)
-        {
-            return;
-        }
-
-        db.Apparaten.Remove(apparaat);
-        await db.SaveChangesAsync();
-
-        // ! = null forgiving operator, means that apparaten is not null despite being initialized as a ?
-        apparaten!.RemoveAll(a => a.Id == apparaat.Id);
+        // ! = null forgiving operator, means that apparaten is not null despite being declared with a ?
+        apparaten!.RemoveAll(a => a.Id == id);
     }
 }

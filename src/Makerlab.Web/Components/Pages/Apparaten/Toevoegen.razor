@@ -1,9 +1,8 @@
 @page "/apparaten/add"
 @using Makerlab.Domain.Apparaten
-@using Makerlab.Infrastructure
-@using Microsoft.EntityFrameworkCore
+@using Makerlab.Application.Apparaten
 
-@inject IDbContextFactory<MakerLabDBContext> DbFactory
+@inject ApparaatService ApparaatService
 
 
 @inject NavigationManager NavigationManager
@@ -51,7 +50,7 @@
         }
 
         <div class="form-group">
-            <button type="submit" class="btn btn-primary" disabled="@isSaving">Opslaan</button>
+            <button type="submit" class="btn btn-primary" disabled="@(isSaving)">Opslaan</button>
 
             <button type="button" class="btn btn-light" @onclick="Cancel">Annuleren</button>
         </div>
@@ -76,41 +75,19 @@
 
         try
         {
-            await using var context = await DbFactory.CreateDbContextAsync();
-
-
-            // fuck c# tc#d
-            Apparaat apparaat = form.Type switch
-            {
-                MetaApparaatSubTypes.Snijder        => new Snijder(form.Naam, form.Locatie),
-                MetaApparaatSubTypes.Printer        => new Printer(form.Naam, form.Locatie),
-                MetaApparaatSubTypes.Soldeerstation => new Soldeerstation(form.Naam, form.Locatie),
-                MetaApparaatSubTypes.VRSet          => new VRSet(form.Naam, form.Locatie),
-                _ => throw new ArgumentException("Onbekend apparaattype.")
-            };
-
-            context.Apparaten.Add(apparaat);
-            await context.SaveChangesAsync();
+            await ApparaatService.ToevoegenAsync(form.Type, form.Naam, form.Locatie);
             Cancel();
         }
         catch (ArgumentException ex)
         {
-           
-           
-           
-           
             errorMessage = ex.Message;
         }
         finally
         {
-           
-           
             isSaving = false;
         }
     }
 
-   
-   
     private void Cancel()
     {
         NavigationManager.NavigateTo("/apparaten");

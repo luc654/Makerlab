@@ -1,3 +1,5 @@
+using Makerlab.Application.Apparaten;
+using Makerlab.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,7 +11,10 @@ public static class DependencyInjection
     {
         services.AddDbContextFactory<MakerLabDBContext>(options =>
             options.UseSqlite(connectionString));
-        
+
+        // Repositories: "when someone asks for IApparaatRepository, give them an ApparaatRepository"
+        services.AddScoped<IApparaatRepository, ApparaatRepository>();
+
         return services;
     }
 }
