@@ -12,7 +12,7 @@
 <hr />
 
 
-    <EditForm Model="form" OnValidSubmit="SaveApparaat">
+    <EditForm Model="form" OnValidSubmit="SaveApparaat" FormName="apparaat-toevoegen">
 
         <DataAnnotationsValidator />
 
@@ -32,6 +32,18 @@
             <ValidationMessage For="@(() => form.Locatie)" />
         </div>
         
+        <div class="mb-3">
+            <label for="type" class="form-label">Type apparaat</label>
+            <div class="col-md-4">
+                <InputSelect id="type" class="form-select" @bind-Value="form.Type">
+                    @foreach (var type in Enum.GetValues<MetaApparaatSubTypes>())
+                    {
+                        <option value="@type">@type</option>
+                    }
+                </InputSelect>
+            </div>
+            <ValidationMessage For="@(() => form.Type)" />
+        </div>
 
         @if (errorMessage is not null)
         {
@@ -52,24 +64,11 @@
 
    
    
-    private bool isLoading = true;
+
 
     private bool isSaving;
     private string? errorMessage;
 
-    protected override async Task OnParametersSetAsync()
-    {
-       
-        isLoading = true;
-        errorMessage = null;
-
-       
-       
-        await using var context = await DbFactory.CreateDbContextAsync();
-       
-    }
-
-   
     private async Task SaveApparaat()
     {
         isSaving = true;
@@ -79,21 +78,19 @@
         {
             await using var context = await DbFactory.CreateDbContextAsync();
 
-           
-           
-           
-           
-           
-            // How do i first make an apparaat model and how can i add this into my database?
-            var apparaat = new Snijder(form.Naam, form.Locatie);
 
+            // fuck c# tc#d
+            Apparaat apparaat = form.Type switch
+            {
+                MetaApparaatSubTypes.Snijder        => new Snijder(form.Naam, form.Locatie),
+                MetaApparaatSubTypes.Printer        => new Printer(form.Naam, form.Locatie),
+                MetaApparaatSubTypes.Soldeerstation => new Soldeerstation(form.Naam, form.Locatie),
+                MetaApparaatSubTypes.VRSet          => new VRSet(form.Naam, form.Locatie),
+                _ => throw new ArgumentException("Onbekend apparaattype.")
+            };
 
             context.Apparaten.Add(apparaat);
-
-           
-           
             await context.SaveChangesAsync();
-
             Cancel();
         }
         catch (ArgumentException ex)
