@@ -5,14 +5,27 @@ using Makerlab.Domain.Reservering;
 
 public class ReserveringService
 {
-    private List<Reservering> _reserveringens = new();
+    // private List<Reservering> _reserveringens = new();
 
-    private bool isConflict(Reservering attemptedReservering)
+    
+    private readonly IReserveringRepository _repository;
+
+    public ReserveringService(IReserveringRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public Task<List<Reservering>> AlleAsync() => _repository.AlleAsync();
+    
+    
+    private async Task<bool> IsConflictAsync(Reservering attemptedReservering)
     {
         // TODO implement this stuff
         bool hasgap = attemptedReservering.apparaat is VRSet;
         
-        List<Reservering> sameId = _reserveringens.Where(a => a.apparaat.Id == attemptedReservering.apparaat.Id).ToList();
+        var alle = await AlleAsync();
+
+        List<Reservering> sameId = alle.Where(a => a.apparaat.Id == attemptedReservering.apparaat.Id).ToList();
 
         // luv linq expression
         List<Reservering> conflictingEntries =
@@ -26,7 +39,7 @@ public class ReserveringService
     
     
     // string cause we need to inform the user what happened
-    public string makeReservation(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
+    public async Task<string> MakeReservationAsync(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
     {
         Reservering attemptedReservation = new Reservering(userId, apparaat, beginTijd, eindTijd);
         int reservationId = attemptedReservation.id;
@@ -36,10 +49,9 @@ public class ReserveringService
         string overlapReturnValue = $"Reservation failed due to overlapping";
 
 
-        if (isConflict(attemptedReservation)) return overlapReturnValue;
+        if (await IsConflictAsync(attemptedReservation)) return overlapReturnValue;
 
-
-        _reserveringens.Add(attemptedReservation);
+        await _repository.VoegToeAsync(attemptedReservation);
         return positiveReturnValue;
     }
 }
