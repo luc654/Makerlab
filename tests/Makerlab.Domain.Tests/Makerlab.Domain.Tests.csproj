@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Makerlab.Domain\Makerlab.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Makerlab.Application\Makerlab.Application.csproj" />
   </ItemGroup>
 
 </Project>
