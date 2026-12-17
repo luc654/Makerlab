@@ -1,4 +1,5 @@
 using Makerlab.Domain.Apparaten;
+using Makerlab.Domain.Reservering;
 using Microsoft.EntityFrameworkCore;
 
 namespace Makerlab.Infrastructure;
@@ -8,6 +9,7 @@ public class MakerLabDBContext : DbContext
     public MakerLabDBContext(DbContextOptions<MakerLabDBContext> options) : base(options) { }
 
     public DbSet<Apparaat> Apparaten { get; set; }
+    public DbSet<Reservering> Reserveringen { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
