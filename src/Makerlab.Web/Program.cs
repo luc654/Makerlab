@@ -1,4 +1,5 @@
 using Makerlab.Application.Apparaten;
+using Makerlab.Application.Reserveringen;
 using Makerlab.Infrastructure;
 using Makerlab.Web.Components;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddScoped<ApparaatService>();
+builder.Services.AddScoped<ReserveringService>();
 
 
 builder.Services.AddRazorComponents()
