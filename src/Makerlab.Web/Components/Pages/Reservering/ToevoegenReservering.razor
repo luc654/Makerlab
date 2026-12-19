@@ -1,0 +1,127 @@
+@page "/reservering/add"
+@using Makerlab.Domain.Apparaten
+@using Makerlab.Application.Apparaten
+@using Makerlab.Application.Reserveringen
+@using Makerlab.Web.Components.Pages.Apparaten
+
+@inject ReserveringService ReserveringService
+@inject ApparaatService ApparaatService
+@inject NavigationManager NavigationManager
+
+
+<h1>Reservering toevoegen</h1>
+<hr />
+
+@if (apparaten is null)
+{
+    <p><em>Apparaten laden...</em></p>
+}
+else
+{
+    <EditForm Model="form" OnValidSubmit="SaveReservering" FormName="reservering-toevoegen">
+        <DataAnnotationsValidator />
+
+        <div class="mb-3">
+            <label for="begintijd" class="form-label">Begintijd</label>
+            <div class="col-md-4">
+                <InputDate id="begintijd" class="form-control"
+                           Type="InputDateType.DateTimeLocal"
+                           @bind-Value="form.Begintijd" />
+            </div>
+            <ValidationMessage For="@(() => form.Begintijd)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="eindtijd" class="form-label">Eindtijd</label>
+            <div class="col-md-4">
+                <InputDate id="eindtijd" class="form-control"
+                           Type="InputDateType.DateTimeLocal"
+                           @bind-Value="form.Eindtijd" />
+            </div>
+            <ValidationMessage For="@(() => form.Eindtijd)" />
+        </div>
+        
+        <div class="mb-3">
+            <label for="type" class="form-label">Apparaat</label>
+            <div class="col-md-4">
+                <InputSelect id="type" class="form-select"
+                             Value="selectedApparaatId"
+                             ValueChanged="@((int id) => OnApparaatChanged(id))"
+                             ValueExpression="@(() => selectedApparaatId)">
+                    <option value="0" disabled>-- Kies een apparaat --</option>
+                    @foreach (var apparaat in apparaten)
+                    {
+                        <option value="@apparaat.Id">@apparaat.Naam</option>
+                    }
+                </InputSelect>
+
+            </div>
+            <ValidationMessage For="@(() => form.Apparaat)" />
+        </div>
+
+        @if (errorMessage is not null)
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+
+        <div class="form-group">
+            <button type="submit" class="btn btn-primary" disabled="@isSaving">Opslaan</button>
+            <button type="button" class="btn btn-light" @onclick="Cancel">Annuleren</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [SupplyParameterFromForm]
+    private ReserveringForm form { get; set; } = new();
+
+    private List<Apparaat>? apparaten;
+    private int selectedApparaatId;
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        apparaten = await ApparaatService.AlleAsync();
+    }
+    
+    private void OnApparaatChanged(int id)
+    {
+        selectedApparaatId = id;
+        form.Apparaat = apparaten?.FirstOrDefault(a => a.Id == id);
+    }
+
+
+    private async Task SaveReservering()
+    {
+        isSaving = true;
+        errorMessage = null;
+
+        try
+        {
+            var gekozenApparaat = apparaten?.FirstOrDefault(a => a.Id == selectedApparaatId);
+            if (gekozenApparaat is null)
+            {
+                errorMessage = "Selecteer een geldig apparaat.";
+                return;
+            }
+
+            form.Apparaat = gekozenApparaat;
+            await ReserveringService.ToevoegenAsync(form.Apparaat, form.Begintijd, form.Eindtijd);
+            Cancel();
+        }
+        catch (ArgumentException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/apparaten");
+    }
+}

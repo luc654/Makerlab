@@ -1,0 +1,57 @@
+@page "/reservering"
+@using Makerlab.Application.Apparaten
+@using Makerlab.Application.Reserveringen
+@using Makerlab.Domain.Apparaten
+@using Makerlab.Domain.Reservering
+@inject ReserveringService ReserveringService
+
+<h1>Reserveringen</h1>
+
+<a href="/reservering/add" class="btn btn-primary mb-3">Reservering handmatig toevoegen</a>
+
+@if (reserveringen is null)
+{
+    <p>Laden...</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>ID</th><th>Apparaat</th><th>Begin</th><th>Eind</th><th></th><th></th></tr></thead>
+        <tbody>
+        @foreach (var a in reserveringen)
+        {
+            <tr>
+                <td>@a.id</td>
+                <td>@a.apparaat.Id | @a.apparaat.Naam</td>
+                <td>@a.beginTijd</td>
+                <td>@a.eindTijd</td>
+                <td>
+                    <a href='/reserveringen/edit/@a.id' class="btn btn-outline-dark" role="button">
+                        Aanpassen
+                    </a>
+                </td>
+                <td>
+                    <button class="btn btn-danger btn-sm" @onclick="() => Verwijder(a.id)">Verwijderen</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Reservering>? reserveringen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        reserveringen = await ReserveringService.AlleAsync();
+    }
+
+    private async Task Verwijder(int id)
+    {
+        await ReserveringService.VerwijderAsync(id);
+
+        // ! = null forgiving operator, means that reserveringen is not null despite being declared with a ?
+        reserveringen!.RemoveAll(a => a.id == id);
+    }
+}
