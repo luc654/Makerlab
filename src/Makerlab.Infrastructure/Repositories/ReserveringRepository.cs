@@ -16,19 +16,26 @@ public class ReserveringRepository : IReserveringRepository
     public async Task<List<Reservering>> AlleAsync()
     {
         await using var db = await _factory.CreateDbContextAsync();
-        return await db.Reserveringen.AsNoTracking().ToListAsync();
+        return await db.Reserveringen
+            .Include(r => r.apparaat)
+            .AsNoTracking()
+            .ToListAsync();
     }
 
     public async Task<Reservering?> HaalOpAsync(int id)
     {
         await using var db = await _factory.CreateDbContextAsync();
-        return await db.Reserveringen.AsNoTracking().FirstOrDefaultAsync(a => a.id == id);
+        return await db.Reserveringen
+            .Include(r => r.apparaat)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.id == id);
     }
 
-    public async Task VoegToeAsync(Reservering apparaat)
+    public async Task VoegToeAsync(Reservering reservering)
     {
         await using var db = await _factory.CreateDbContextAsync();
-        db.Reserveringen.Add(apparaat);
+        db.Attach(reservering.apparaat);    
+        db.Reserveringen.Add(reservering);
         await db.SaveChangesAsync();
     }
 

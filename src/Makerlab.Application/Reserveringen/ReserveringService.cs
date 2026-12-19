@@ -1,4 +1,5 @@
 using Makerlab.Domain.Apparaten;
+using Microsoft.VisualBasic;
 
 namespace Makerlab.Application.Reserveringen;
 using Makerlab.Domain.Reservering;
@@ -17,6 +18,18 @@ public class ReserveringService
 
     public Task<List<Reservering>> AlleAsync() => _repository.AlleAsync();
     
+    public Task<Reservering?> HaalOpAsync(int id) => _repository.HaalOpAsync(id);
+
+    public Task<bool> VerwijderAsync(int id) => _repository.VerwijderAsync(id);
+
+    public async Task<Reservering> ToevoegenAsync(Apparaat apparaat, DateTime begintijd, DateTime eindtijd)
+    {
+        Reservering reservering = new Reservering(0, apparaat, begintijd, eindtijd);
+        
+        await _repository.VoegToeAsync(reservering);
+        return reservering;
+    }
+
     
     private async Task<bool> IsConflictAsync(Reservering attemptedReservering)
     {
