@@ -33,9 +33,9 @@ else
         <div class="mb-3">
             <label for="begintijd" class="form-label">Begintijd</label>
             <div class="col-md-4">
-                <InputDate id="begintijd" class="form-control"
-                           Type="InputDateType.DateTimeLocal"
-                           @bind-Value="form.Begintijd" />
+                <input type="datetime-local" id="begintijd" class="form-control" min="2020-01-01T00:00"
+                           @bind="form.Begintijd"
+                           @bind:event="oninput" />
             </div>
             <ValidationMessage For="@(() => form.Begintijd)" />
         </div>
@@ -43,9 +43,9 @@ else
         <div class="mb-3">
             <label for="eindtijd" class="form-label">Eindtijd</label>
             <div class="col-md-4">
-                <InputDate id="eindtijd" class="form-control"
-                           Type="InputDateType.DateTimeLocal"
-                           @bind-Value="form.Eindtijd" />
+                <input type="datetime-local" id="eindtijd" class="form-control" min="2020-01-01T00:00"
+                           @bind="form.Eindtijd"
+                           @bind:event="oninput" />
             </div>
             <ValidationMessage For="@(() => form.Eindtijd)" />
         </div>
