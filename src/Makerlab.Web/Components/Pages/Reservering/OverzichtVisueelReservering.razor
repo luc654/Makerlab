@@ -1,0 +1,179 @@
+@page "/reservering/timeblocks"
+@using System.Globalization
+@using Makerlab.Application.Apparaten
+@using Makerlab.Application.Reserveringen
+@using Makerlab.Domain.Apparaten
+@using Makerlab.Domain.Reservering
+@inject ReserveringService ReserveringService
+@inject ApparaatService ApparaatService
+
+<h1>Planning</h1>
+
+<a href="/reservering/add" class="btn btn-primary mb-3">Reservering handmatig toevoegen</a>
+
+<div class="planning-toolbar">
+    <button type="button" class="btn btn-outline-dark btn-sm" @onclick="VorigeDag" title="Vorige dag">&larr;</button>
+    <input type="date" class="form-control planning-datum" @bind="gekozenDatum" />
+    <button type="button" class="btn btn-outline-dark btn-sm" @onclick="VolgendeDag" title="Volgende dag">&rarr;</button>
+    <button type="button" class="btn btn-light btn-sm" @onclick="Vandaag">Vandaag</button>
+    <span class="planning-dagnaam">@gekozenDatum.ToString("dddd d MMMM yyyy", new CultureInfo("nl-NL"))</span>
+</div>
+
+@if (apparaten is null || reserveringen is null)
+{
+    <p><em>Laden...</em></p>
+}
+else if (apparaten.Count == 0)
+{
+    <p>Er zijn nog geen apparaten.</p>
+}
+else
+{
+    <div class="planning">
+        <div class="planning-rij planning-kop">
+            <div class="planning-label"></div>
+            <div class="planning-baan">
+                @for (int uur = StartUur; uur < EindUur; uur++)
+                {
+                    <div class="planning-uur" style="left: @Procent((uur - StartUur) * 60)%;">@($"{uur:00}:00")</div>
+                }
+            </div>
+        </div>
+
+        @foreach (var apparaat in apparaten)
+        {
+            var blokken = BlokkenVoor(apparaat);
+            var typeNaam = apparaat.GetType().Name;
+
+            <div class="planning-rij @(apparaat.Status != ApparaatStatus.Beschikbaar ? "planning-niet-beschikbaar" : "")">
+                <div class="planning-label">
+                    <strong>@apparaat.Naam</strong>
+                    <small>@typeNaam · @apparaat.Status</small>
+                </div>
+                <div class="planning-baan">
+                    @for (int uur = StartUur; uur < EindUur; uur++)
+                    {
+                        <div class="planning-lijn" style="left: @Procent((uur - StartUur) * 60)%;"></div>
+                    }
+
+                    @foreach (var r in blokken)
+                    {
+                        <a href="/reservering/@r.id"
+                           class="planning-blok planning-@typeNaam.ToLowerInvariant()"
+                           style="left: @Links(r)%; width: @Breedte(r)%;"
+                           title="@Tooltip(r)">
+                            @r.beginTijd.ToString("HH:mm")–@r.eindTijd.ToString("HH:mm")
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (AantalBuitenVenster > 0)
+    {
+        <p class="planning-noot">
+            @AantalBuitenVenster reservering(en) op deze dag vallen buiten @($"{StartUur:00}:00–{EindUur:00}:00") en worden niet getoond.
+        </p>
+    }
+}
+
+<style>
+    .planning-toolbar { display: flex; gap: .5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .planning-datum { width: auto; }
+    .planning-dagnaam { margin-left: .5rem; color: #4b5563; }
+
+    .planning { border: 1px solid #d1d5db; border-radius: 6px; overflow-x: auto; background: #fff; }
+    .planning-rij { display: flex; min-width: 900px; border-bottom: 1px solid #e5e7eb; }
+    .planning-rij:last-child { border-bottom: none; }
+
+    .planning-label {
+        width: 200px; flex-shrink: 0; padding: .5rem .75rem;
+        display: flex; flex-direction: column; justify-content: center;
+        border-right: 1px solid #e5e7eb; background: #f9fafb;
+    }
+    .planning-label small { color: #6b7280; }
+
+    .planning-baan { position: relative; flex: 1; height: 56px; }
+    .planning-kop .planning-baan { height: 28px; }
+    .planning-kop .planning-label { background: #fff; }
+
+    .planning-uur { position: absolute; top: 6px; font-size: .75rem; color: #6b7280; padding-left: 4px; }
+    .planning-lijn { position: absolute; top: 0; bottom: 0; width: 1px; background: #f0f0f0; }
+
+    .planning-blok {
+        position: absolute; top: 8px; bottom: 8px; min-width: 4px;
+        border-radius: 4px; padding: 2px 6px;
+        font-size: .75rem; line-height: 1.6; color: #fff; text-decoration: none;
+        overflow: hidden; white-space: nowrap;
+        background: #4b5563; box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
+    }
+    .planning-blok:hover { filter: brightness(1.15); z-index: 1; color: #fff; }
+
+    .planning-snijder { background: #dc2626; }
+    .planning-printer { background: #2563eb; }
+    .planning-soldeerstation { background: #d97706; }
+    .planning-vrset { background: #7c3aed; }
+
+    .planning-niet-beschikbaar .planning-baan {
+        background: repeating-linear-gradient(45deg, #f9fafb, #f9fafb 8px, #f1f2f4 8px, #f1f2f4 16px);
+    }
+
+    .planning-noot { margin-top: .5rem; font-size: .85rem; color: #6b7280; }
+</style>
+
+@code {
+    private const int StartUur = 8;
+    private const int EindUur = 20;
+
+    private List<Apparaat>? apparaten;
+    private List<Reservering>? reserveringen;
+    private DateTime gekozenDatum = DateTime.Today;
+
+    private DateTime VensterBegin => gekozenDatum.Date.AddHours(StartUur);
+    private DateTime VensterEind => gekozenDatum.Date.AddHours(EindUur);
+    private double TotaalMinuten => (EindUur - StartUur) * 60;
+
+    protected override async Task OnInitializedAsync()
+    {
+        apparaten = (await ApparaatService.AlleAsync()).OrderBy(a => a.Naam).ToList();
+        reserveringen = await ReserveringService.AlleAsync();
+    }
+
+    private void VorigeDag() => gekozenDatum = gekozenDatum.AddDays(-1);
+    private void VolgendeDag() => gekozenDatum = gekozenDatum.AddDays(1);
+    private void Vandaag() => gekozenDatum = DateTime.Today;
+
+    private List<Reservering> BlokkenVoor(Apparaat apparaat) =>
+        reserveringen!
+            .Where(r => r.apparaat is not null
+                        && r.apparaat.Id == apparaat.Id
+                        && r.beginTijd < VensterEind
+                        && r.eindTijd > VensterBegin)
+            .OrderBy(r => r.beginTijd)
+            .ToList();
+
+    private int AantalBuitenVenster =>
+        reserveringen!.Count(r => r.beginTijd < gekozenDatum.Date.AddDays(1)
+                                  && r.eindTijd > gekozenDatum.Date
+                                  && (r.eindTijd <= VensterBegin || r.beginTijd >= VensterEind));
+
+    private string Links(Reservering r)
+    {
+        var start = r.beginTijd > VensterBegin ? r.beginTijd : VensterBegin;
+        return Procent((start - VensterBegin).TotalMinutes);
+    }
+
+    private string Breedte(Reservering r)
+    {
+        var start = r.beginTijd > VensterBegin ? r.beginTijd : VensterBegin;
+        var eind = r.eindTijd < VensterEind ? r.eindTijd : VensterEind;
+        return Procent((eind - start).TotalMinutes);
+    }
+
+    private string Procent(double minuten) =>
+        (minuten / TotaalMinuten * 100).ToString("0.###", CultureInfo.InvariantCulture);
+
+    private static string Tooltip(Reservering r) =>
+        $"Reservering #{r.id}\n{r.beginTijd:dd-MM-yyyy HH:mm} – {r.eindTijd:dd-MM-yyyy HH:mm}\nGebruiker: {r.userId}";
+}
