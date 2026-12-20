@@ -125,9 +125,8 @@ yeah i dont know what the fuck is going on either
     {
         isLoading = true;
         errorMessage = null;
-
         currentReservering = await ReserveringService.HaalOpAsync(ReserveringId);
-
+        selectedApparaatId = currentReservering.apparaat.Id;
         if (currentReservering is not null)
         {
             form = new ReserveringForm
@@ -148,11 +147,19 @@ yeah i dont know what the fuck is going on either
 
         try
         {
+            Apparaat selectedApparaat = await ApparaatService.HaalOpAsync(selectedApparaatId);
             
-            var gelukt = await ReserveringService.AanpassenAsync(currentReservering.id, await ApparaatService.HaalOpAsync(selectedApparaatId), form.Begintijd, form.Eindtijd);
+            if (selectedApparaat is null)
+            {
+                errorMessage = "Dit apparaat bestaat niet meer, hervers de pagina.";
+                return;
+            }
+
+            Console.WriteLine(selectedApparaat.Id);
+            var gelukt = await ReserveringService.AanpassenAsync(currentReservering.id, selectedApparaat, form.Begintijd, form.Eindtijd);
             if (!gelukt)
             {
-                errorMessage = "Dit apparaat bestaat niet meer.";
+                errorMessage = "Fout bij het updaten van reservering, bestaat het apparaat?.";
                 return;
             }
 
