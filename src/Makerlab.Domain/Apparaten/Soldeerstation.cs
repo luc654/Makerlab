@@ -4,5 +4,7 @@ public class Soldeerstation : Apparaat
 {   
     private Soldeerstation() {}
     public Soldeerstation(string naam, string locatie) : base (naam, locatie) {}
+    public override TimeSpan MaxSessieDuur => new TimeSpan(0, 4, 0, 0, 0);
+
 
 }

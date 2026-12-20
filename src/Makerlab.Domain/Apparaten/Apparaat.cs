@@ -7,7 +7,7 @@ public abstract class Apparaat
     public string Naam { get; private set; } = "";
     public string Locatie { get; private set; } = "";
     public ApparaatStatus Status { get; private set; } = ApparaatStatus.Beschikbaar;
-
+    public abstract TimeSpan MaxSessieDuur { get; }
     protected Apparaat() { }   // for EF Core
 
     protected Apparaat(string naam, string locatie)
@@ -36,6 +36,7 @@ public abstract class Apparaat
         Naam = naam.Trim();
         Locatie = locatie.Trim();
     }
+    
     
 }
 
