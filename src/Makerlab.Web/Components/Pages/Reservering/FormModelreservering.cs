@@ -9,9 +9,9 @@ public class ReserveringForm
     public Apparaat Apparaat { get; set; } = null;
 
     [Required(ErrorMessage = "Begintijd is verplicht.")]
-    public DateTime Begintijd { get; set; }
- 
+    public DateTime Begintijd { get; set; } = DateTime.Today.AddHours(9);
+
     [Required(ErrorMessage = "Eindtijd is verplicht.")]
-    public DateTime Eindtijd { get; set; }
+    public DateTime Eindtijd { get; set; } = DateTime.Today.AddHours(10);
 
 }
