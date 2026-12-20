@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.JavaScript;
 using Makerlab.Domain.Apparaten;
 using Microsoft.VisualBasic;
 
@@ -66,5 +67,15 @@ public class ReserveringService
 
         await _repository.VoegToeAsync(attemptedReservation);
         return positiveReturnValue;
+    }
+    
+    public async Task<bool> AanpassenAsync(int id, Apparaat apparaat, DateTime beginTijd, DateTime eindtijd)
+    {
+        var reservering = await _repository.HaalOpAsync(id);
+        if (reservering is null) return false;
+
+        reservering.EditReservering(apparaat, beginTijd, eindtijd);
+        await _repository.BijwerkenAsync(reservering);
+        return true;
     }
 }
