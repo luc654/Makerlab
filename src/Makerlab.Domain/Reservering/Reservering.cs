@@ -14,6 +14,9 @@ public class Reservering
 
     public Reservering(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
     {
+        if (beginTijd > eindTijd)
+            throw new ArgumentException("Begintijd mag niet later dan Eindtijd zijn", nameof(apparaat));
+        
         this.userId = userId;
         this.apparaat = apparaat;
         this.beginTijd = beginTijd;
@@ -28,6 +31,8 @@ public class Reservering
             throw new ArgumentException("Begintijd mag niet leeg zijn.", nameof(beginTijd));
         if (eindtijd == DateTime.MinValue)
             throw new ArgumentException("Eindtijd mag niet leeg zijn.", nameof(eindtijd));
+        
+        
         
         this.apparaat = apparaat;
         this.beginTijd = beginTijd;
