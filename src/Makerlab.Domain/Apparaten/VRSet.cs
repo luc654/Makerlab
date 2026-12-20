@@ -7,6 +7,8 @@ public class VRSet : Apparaat
     public VRSet(string naam, string locatie) : base (naam, locatie) {}
     public override TimeSpan MaxSessieDuur => new TimeSpan(0, 1, 0, 0, 0);
 
+    public override TimeSpan IntervalTime => new TimeSpan(0, 0, 15, 0, 0);
+
     public decimal calculateCost()
     {
         throw new NotImplementedException();

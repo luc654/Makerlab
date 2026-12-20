@@ -8,6 +8,8 @@ public abstract class Apparaat
     public string Locatie { get; private set; } = "";
     public ApparaatStatus Status { get; private set; } = ApparaatStatus.Beschikbaar;
     public abstract TimeSpan MaxSessieDuur { get; }
+
+    public virtual TimeSpan IntervalTime => TimeSpan.Zero;
     protected Apparaat() { }   // for EF Core
 
     protected Apparaat(string naam, string locatie)
