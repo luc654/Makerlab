@@ -29,6 +29,9 @@ public class Reservering
         if (eindtijd == DateTime.MinValue)
             throw new ArgumentException("Locatie mag niet leeg zijn.", nameof(eindtijd));
         
+        this.apparaat = apparaat;
+        this.beginTijd = beginTijd;
+        this.eindTijd = eindtijd;
     }
 
 }
