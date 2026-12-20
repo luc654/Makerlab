@@ -19,4 +19,16 @@ public class Reservering
         this.beginTijd = beginTijd;
         this.eindTijd = eindTijd;
     }
+    
+    public void EditReservering(Apparaat apparaat, DateTime beginTijd, DateTime eindtijd)
+    {
+        if (apparaat is null)
+            throw new ArgumentException("Naam mag niet leeg zijn.", nameof(apparaat));
+        if (beginTijd == DateTime.MinValue)
+            throw new ArgumentException("Locatie mag niet leeg zijn.", nameof(beginTijd));
+        if (eindtijd == DateTime.MinValue)
+            throw new ArgumentException("Locatie mag niet leeg zijn.", nameof(eindtijd));
+        
+    }
+
 }
