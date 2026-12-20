@@ -25,9 +25,9 @@ public class Reservering
         if (apparaat is null)
             throw new ArgumentException("Naam mag niet leeg zijn.", nameof(apparaat));
         if (beginTijd == DateTime.MinValue)
-            throw new ArgumentException("Locatie mag niet leeg zijn.", nameof(beginTijd));
+            throw new ArgumentException("Begintijd mag niet leeg zijn.", nameof(beginTijd));
         if (eindtijd == DateTime.MinValue)
-            throw new ArgumentException("Locatie mag niet leeg zijn.", nameof(eindtijd));
+            throw new ArgumentException("Eindtijd mag niet leeg zijn.", nameof(eindtijd));
         
         this.apparaat = apparaat;
         this.beginTijd = beginTijd;
