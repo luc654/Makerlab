@@ -1,0 +1,176 @@
+@page "/reserveringen/edit/{reserveringId:int}"
+@using Makerlab.Domain.Apparaten
+@using Makerlab.Application.Apparaten
+@using Makerlab.Application.Reserveringen
+@using Makerlab.Domain.Reservering
+@using Makerlab.Web.Components.Pages.Apparaten
+
+@inject ReserveringService ReserveringService
+@inject ApparaatService ApparaatService
+
+
+@inject NavigationManager NavigationManager
+
+<h1>Apparaat aanpassen</h1>
+<hr />
+
+@if (isLoading)
+{
+    <p><em>Laden...</em></p>
+}
+else if (currentReservering is null)
+{
+    <p class="text-danger">Apparaat niet gevonden.</p>
+    <button type="button" class="btn btn-light" @onclick="Cancel">Terug naar overzicht</button>
+}
+else
+{
+    <EditForm Model="form" OnValidSubmit="SaveReservering">
+
+        <DataAnnotationsValidator />
+
+       
+        <div class="mb-3">
+            <label for="begintijd" class="form-label">Begintijd</label>
+            <div class="col-md-4">
+                <InputDate id="begintijd" class="form-control"
+                           Type="InputDateType.DateTimeLocal"
+                           @bind-Value="form.Begintijd" />
+            </div>
+            <ValidationMessage For="@(() => form.Begintijd)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="eindtijd" class="form-label">Eindtijd</label>
+            <div class="col-md-4">
+                <InputDate id="eindtijd" class="form-control"
+                           Type="InputDateType.DateTimeLocal"
+                           @bind-Value="form.Eindtijd" />
+            </div>
+            <ValidationMessage For="@(() => form.Eindtijd)" />
+        </div>
+        
+        <div class="mb-3">
+            <label for="type" class="form-label">Apparaat</label>
+            <div class="col-md-4">
+                <InputSelect id="type" class="form-select"
+                             Value="currentReservering.apparaat.Id"
+                             ValueChanged="@((int id) => OnApparaatChanged(id))"
+                             ValueExpression="@(() => selectedApparaatId)">
+                    <option value="0" disabled>-- Kies een apparaat --</option>
+                    @foreach (var apparaat in apparaten)
+                    {
+                        <option value="@apparaat.Id">@apparaat.Naam</option>
+                    }
+                </InputSelect>
+
+            </div>
+            <ValidationMessage For="@(() => form.Apparaat)" />
+        </div>
+
+        @if (errorMessage is not null)
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+
+        <div class="form-group">
+            <button type="submit" class="btn btn-primary" disabled="@isSaving">Opslaan</button>
+            <button type="button" class="btn btn-light" @onclick="Cancel">Annuleren</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int ReserveringId { get; set; }
+
+   
+   
+    private Reservering? currentReservering;
+
+   
+   
+   
+    private ReserveringForm form = new();
+
+   
+   
+    private bool isLoading = true;
+
+    private bool isSaving;
+    private string? errorMessage;
+
+    private List<Apparaat>? apparaten;
+    private int selectedApparaatId;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        apparaten = await ApparaatService.AlleAsync();
+    }
+
+    private void OnApparaatChanged(int id)
+    {
+        selectedApparaatId = id;
+        form.Apparaat = apparaten?.FirstOrDefault(a => a.Id == id);
+    }
+
+    @* Runs after parameters are set, and AGAIN whenever they change - so
+       navigating from /edit/3 to /edit/7 reloads correctly. (OnInitializedAsync
+       would run only once and keep showing apparaat 3.) 
+
+yeah i dont know what the fuck is going on either
+*@
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        currentReservering = await ReserveringService.HaalOpAsync(ReserveringId);
+
+        if (currentReservering is not null)
+        {
+            form = new ReserveringForm
+            {
+                Apparaat = currentReservering.apparaat,
+                Begintijd = currentReservering.beginTijd,
+                Eindtijd = currentReservering.eindTijd
+            };
+        }
+
+        isLoading = false;
+    }
+
+    private async Task SaveReservering()
+    {
+        isSaving = true;
+        errorMessage = null;
+
+        try
+        {
+            
+            var gelukt = await ReserveringService.AanpassenAsync(currentReservering.id, await ApparaatService.HaalOpAsync(selectedApparaatId), form.Begintijd, form.Eindtijd);
+            if (!gelukt)
+            {
+                errorMessage = "Dit apparaat bestaat niet meer.";
+                return;
+            }
+
+            Cancel();
+        }
+        catch (ArgumentException ex)
+        {
+            // Thrown by the domain (EditApparaat) when the input breaks a rule
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/apparaten");
+    }
+}
