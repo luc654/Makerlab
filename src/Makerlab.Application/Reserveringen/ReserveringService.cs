@@ -55,6 +55,11 @@ public class ReserveringService
     // string cause we need to inform the user what happened
     public async Task<string> MakeReservationAsync(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
     {
+        
+        // check status of apparaat
+        if (!checkStatusOfApparaat(apparaat)) throw new ReserveringGeweigerdException($"Reservering gefaald omdat apparaat status '{apparaat.Status}' heeft");
+        if(!validateInputTime(beginTijd.TimeOfDay, eindTijd.TimeOfDay))throw new ReserveringGeweigerdException($"Eindtijd moet na begintijd zijn");
+        if(!validateMaxSessionTime(beginTijd.TimeOfDay, eindTijd.TimeOfDay, apparaat.MaxSessieDuur))throw new ReserveringGeweigerdException($"Een sessie op dit apparaat mag maximaal {apparaat.MaxSessieDuur.TotalHours} uur duren.");
         Reservering attemptedReservation = new Reservering(userId, apparaat, beginTijd, eindTijd);
         int reservationId = attemptedReservation.id;
         
@@ -76,6 +81,24 @@ public class ReserveringService
 
         reservering.EditReservering(apparaat, beginTijd, eindtijd);
         await _repository.BijwerkenAsync(reservering);
+        return true;
+    }
+
+    private bool checkStatusOfApparaat(Apparaat selectedApparaat)
+    {
+        if (selectedApparaat.Status == ApparaatStatus.Beschikbaar) return true;
+        return false;
+    }
+
+    // Todo fix margin input
+    private bool validateInputTime(TimeSpan begintijd, TimeSpan eindtijd)    {
+        if (begintijd > eindtijd ) return false;
+        return true;
+    }
+
+    private bool validateMaxSessionTime(TimeSpan begintijd, TimeSpan eindtijd, TimeSpan MaxSessieDuur)
+    {
+        if (eindtijd - begintijd > MaxSessieDuur) return false;
         return true;
     }
 }
