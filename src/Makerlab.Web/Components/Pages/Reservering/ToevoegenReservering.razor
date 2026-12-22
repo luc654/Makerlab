@@ -107,7 +107,7 @@ else
             }
 
             form.Apparaat = gekozenApparaat;
-            await ReserveringService.ToevoegenAsync(form.Apparaat, form.Begintijd, form.Eindtijd);
+            await ReserveringService.MakeReservationAsync(-1, form.Apparaat, form.Begintijd, form.Eindtijd);
             Cancel();
         }
         catch (ArgumentException ex)
