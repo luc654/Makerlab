@@ -34,8 +34,8 @@ public class ReserveringService
     
     private async Task<bool> IsConflictAsync(Reservering attemptedReservering)
     {
-        // TODO implement this stuff
-        bool hasgap = attemptedReservering.apparaat is VRSet;
+        TimeSpan intervalTime = attemptedReservering.apparaat.IntervalTime;
+        
         
         var alle = await AlleAsync();
 
@@ -43,11 +43,10 @@ public class ReserveringService
 
         // luv linq expression
         List<Reservering> conflictingEntries =
-            sameId.Where(a => DateTime.Compare(attemptedReservering.beginTijd, a.eindTijd) < 0 && DateTime.Compare(a.beginTijd, attemptedReservering.eindTijd) < 0).ToList();
+            sameId.Where(a => DateTime.Compare(attemptedReservering.beginTijd, a.eindTijd + intervalTime) < 0 && DateTime.Compare(a.beginTijd, attemptedReservering.eindTijd + intervalTime) < 0 && attemptedReservering.id != a.id).ToList();
         if (conflictingEntries.Count > 0) return true;
 
         return false;
-
     }
     
     
@@ -80,6 +79,10 @@ public class ReserveringService
         if (reservering is null) return false;
 
         reservering.EditReservering(apparaat, beginTijd, eindtijd);
+
+        if (await IsConflictAsync(reservering))
+            throw new ReserveringGeweigerdException("Dit tijdvak overlapt met een andere reservering op dit apparaat.");
+
         await _repository.BijwerkenAsync(reservering);
         return true;
     }
@@ -90,7 +93,6 @@ public class ReserveringService
         return false;
     }
 
-    // Todo fix margin input
     private bool validateInputTime(TimeSpan begintijd, TimeSpan eindtijd)    {
         if (begintijd > eindtijd ) return false;
         return true;
