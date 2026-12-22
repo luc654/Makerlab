@@ -57,7 +57,7 @@ else
             <label for="type" class="form-label">Apparaat</label>
             <div class="col-md-4">
                 <InputSelect id="type" class="form-select"
-                             Value="currentReservering.apparaat.Id"
+                             Value="form.Apparaat.Id"
                              ValueChanged="@((int id) => OnApparaatChanged(id))"
                              ValueExpression="@(() => selectedApparaatId)">
                     <option value="0" disabled>-- Kies een apparaat --</option>
