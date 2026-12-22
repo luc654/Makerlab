@@ -86,7 +86,7 @@ public class ReserveringService
     }
 
     private bool validateInputTime(DateTime begintijd, DateTime eindtijd)    {
-        if (begintijd > eindtijd ) return false;
+        if (begintijd >= eindtijd ) return false;
         return true;
     }
 

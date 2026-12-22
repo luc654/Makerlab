@@ -31,7 +31,7 @@ public class Reservering
             throw new ArgumentException("Begintijd mag niet leeg zijn.", nameof(beginTijd));
         if (eindtijd == DateTime.MinValue)
             throw new ArgumentException("Eindtijd mag niet leeg zijn.", nameof(eindtijd));
-        if (beginTijd > eindTijd)
+        if (beginTijd >= eindtijd)
             throw new ArgumentException("Begintijd mag niet later dan Eindtijd zijn", nameof(apparaat));
 
         
