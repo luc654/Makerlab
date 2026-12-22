@@ -9,6 +9,9 @@
 @inject ApparaatService ApparaatService
 
 
+@inject IJSRuntime JSRuntime
+
+
 @inject NavigationManager NavigationManager
 
 <h1>Apparaat aanpassen</h1>
@@ -181,8 +184,9 @@ yeah i dont know what the fuck is going on either
         }
     }
 
-    private void Cancel()
+    // https://stackoverflow.com/questions/62561926/blazor-navigation-manager-go-back o algo
+    private async Task Cancel()
     {
-        NavigationManager.NavigateTo("/reservering");
+        await JSRuntime.InvokeVoidAsync("history.back");
     }
 }
