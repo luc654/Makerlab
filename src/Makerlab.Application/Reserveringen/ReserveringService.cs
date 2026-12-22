@@ -46,25 +46,23 @@ public class ReserveringService
     
     
     // string cause we need to inform the user what happened
-    public async Task<string> MakeReservationAsync(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
+    public async Task<bool> MakeReservationAsync(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
     {
         
         // check status of apparaat
         if (!checkStatusOfApparaat(apparaat)) throw new ReserveringGeweigerdException($"Reservering gefaald omdat apparaat status '{apparaat.Status}' heeft");
-        if(!validateInputTime(beginTijd.TimeOfDay, eindTijd.TimeOfDay))throw new ReserveringGeweigerdException($"Eindtijd moet na begintijd zijn");
-        if(!validateMaxSessionTime(beginTijd.TimeOfDay, eindTijd.TimeOfDay, apparaat.MaxSessieDuur))throw new ReserveringGeweigerdException($"Een sessie op dit apparaat mag maximaal {apparaat.MaxSessieDuur.TotalHours} uur duren.");
+        if(!validateInputTime(beginTijd, eindTijd))throw new ReserveringGeweigerdException($"Eindtijd moet na begintijd zijn");
+        if(!validateMaxSessionTime(beginTijd, eindTijd, apparaat.MaxSessieDuur))throw new ReserveringGeweigerdException($"Een sessie op dit apparaat mag maximaal {apparaat.MaxSessieDuur.TotalHours} uur duren.");
         Reservering attemptedReservation = new Reservering(userId, apparaat, beginTijd, eindTijd);
         int reservationId = attemptedReservation.id;
         
         // upon editing this, also edit test functions
-        string positiveReturnValue = $"Reservation made. ID:{reservationId}"; 
-        string overlapReturnValue = $"Reservation failed due to overlapping";
 
 
-        if (await IsConflictAsync(attemptedReservation)) return overlapReturnValue;
+        if (await IsConflictAsync(attemptedReservation)) throw new ReserveringGeweigerdException("Reservering niet gemaakt omdat het overlapt met andere reserveringen!");
 
         await _repository.VoegToeAsync(attemptedReservation);
-        return positiveReturnValue;
+        return true;
     }
     
     public async Task<bool> AanpassenAsync(int id, Apparaat apparaat, DateTime beginTijd, DateTime eindtijd)
@@ -87,12 +85,12 @@ public class ReserveringService
         return false;
     }
 
-    private bool validateInputTime(TimeSpan begintijd, TimeSpan eindtijd)    {
+    private bool validateInputTime(DateTime begintijd, DateTime eindtijd)    {
         if (begintijd > eindtijd ) return false;
         return true;
     }
 
-    private bool validateMaxSessionTime(TimeSpan begintijd, TimeSpan eindtijd, TimeSpan MaxSessieDuur)
+    private bool validateMaxSessionTime(DateTime begintijd, DateTime eindtijd, TimeSpan MaxSessieDuur)
     {
         if (eindtijd - begintijd > MaxSessieDuur) return false;
         return true;

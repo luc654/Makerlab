@@ -7,157 +7,325 @@ using Makerlab.Domain.Reservering;
 
 public class NepReserveringRepository : IReserveringRepository
 {
-    public List<Reservering> Data { get; } = new();
+    private readonly List<Reservering> _data = new();
+    private int _volgendeId = 1;
 
-    public Task<List<Reservering>> AlleAsync() => Task.FromResult(Data.ToList());
+    public IReadOnlyList<Reservering> Data => _data;
 
-    public Task<Reservering?> HaalOpAsync(int id) => Task.FromResult(Data.FirstOrDefault(r => r.id == id));
+    public Task<List<Reservering>> AlleAsync() => Task.FromResult(_data.Select(Kopie).ToList());
+
+    public Task<Reservering?> HaalOpAsync(int id) =>
+        Task.FromResult(_data.Where(r => r.id == id).Select(Kopie).FirstOrDefault());
 
     public Task VoegToeAsync(Reservering reservering)
     {
-        Data.Add(reservering);
+        typeof(Reservering).GetProperty("id")!.SetValue(reservering, _volgendeId++);
+        _data.Add(Kopie(reservering));
         return Task.CompletedTask;
     }
 
-    public Task BijwerkenAsync(Reservering reservering) => Task.CompletedTask;
+    public Task BijwerkenAsync(Reservering reservering)
+    {
+        var index = _data.FindIndex(r => r.id == reservering.id);
+        if (index >= 0) _data[index] = Kopie(reservering);
+        return Task.CompletedTask;
+    }
 
-    public Task<bool> VerwijderAsync(int id) => Task.FromResult(Data.RemoveAll(r => r.id == id) > 0);
+    public Task<bool> VerwijderAsync(int id) => Task.FromResult(_data.RemoveAll(r => r.id == id) > 0);
+
+    private static Reservering Kopie(Reservering bron)
+    {
+        var kopie = (Reservering)Activator.CreateInstance(typeof(Reservering), nonPublic: true)!;
+        foreach (var naam in new[] { "id", "userId", "apparaat", "beginTijd", "eindTijd" })
+        {
+            var eigenschap = typeof(Reservering).GetProperty(naam)!;
+            eigenschap.SetValue(kopie, eigenschap.GetValue(bron));
+        }
+        return kopie;
+    }
 }
 
 public class ReserveringServiceTest
 {
-    private const string Geaccepteerd = "Reservation made";
-    private const string Geweigerd = "Reservation failed due to overlapping";
-
     private const int UserId = 1;
 
-    private static DateTime Om(int uur, int minuut = 0) => new(2027, 1, 10, uur, minuut, 0);
+    private static DateTime Om(int uur, int minuut = 0, int dag = 10) => new(2027, 1, dag, uur, minuut, 0);
 
-    private static async Task<ReserveringService> ServiceMetBestaandeReservering(Apparaat apparaat)
+    private static Apparaat NieuwApparaat(MetaApparaatSubTypes type, int id = 1)
     {
-        var service = new ReserveringService(new NepReserveringRepository());
-        await service.MakeReservationAsync(UserId, apparaat, Om(10), Om(12));
-        return service;
+        Apparaat apparaat = type switch
+        {
+            MetaApparaatSubTypes.Snijder => new Snijder($"Lasersnijder {id}", "Werkplaats A"),
+            MetaApparaatSubTypes.Printer => new Printer($"3D-printer {id}", "Werkplaats A"),
+            MetaApparaatSubTypes.Soldeerstation => new Soldeerstation($"Soldeerstation {id}", "Werkplaats A"),
+            MetaApparaatSubTypes.VRSet => new VRSet($"VR-set {id}", "Werkplaats A"),
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
+        typeof(Apparaat).GetProperty("Id")!.SetValue(apparaat, id);
+        return apparaat;
+    }
+
+    private static async Task AssertGeweigerd(Func<Task> actie)
+    {
+        var ex = await Record.ExceptionAsync(actie);
+        Assert.NotNull(ex);
+        Assert.True(ex is ReserveringGeweigerdException or ArgumentException,
+            $"Verwacht een weigering, maar kreeg {ex!.GetType().Name}: {ex.Message}");
+    }
+
+    private static async Task<(ReserveringService service, NepReserveringRepository repo)> ServiceMetBestaandeReservering(
+        Apparaat apparaat, DateTime begin, DateTime eind)
+    {
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
+        await service.MakeReservationAsync(UserId, apparaat, begin, eind);
+        return (service, repo);
     }
 
     [Fact]
     public async Task EersteReservering_WordtGeaccepteerd()
     {
-        var service = new ReserveringService(new NepReserveringRepository());
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(10), Om(12));
+        await service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Snijder), Om(10), Om(12));
 
-        Assert.StartsWith(Geaccepteerd, resultaat);
+        Assert.Single(repo.Data);
+    }
+
+    [Theory]
+    [InlineData(8, 0, 9, 0)]
+    [InlineData(13, 0, 14, 0)]
+    [InlineData(12, 0, 13, 0)]
+    [InlineData(9, 0, 10, 0)]
+    public async Task R1_GeenOverlap_WordtGeaccepteerd(int beginUur, int beginMin, int eindUur, int eindMin)
+    {
+        var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
+        var (service, repo) = await ServiceMetBestaandeReservering(snijder, Om(10), Om(12));
+
+        await service.MakeReservationAsync(UserId, snijder, Om(beginUur, beginMin), Om(eindUur, eindMin));
+
+        Assert.Equal(2, repo.Data.Count);
+    }
+
+    [Theory]
+    [InlineData(11, 0, 13, 0)]
+    [InlineData(9, 0, 11, 0)]
+    [InlineData(10, 30, 11, 30)]
+    [InlineData(10, 0, 12, 0)]
+    [InlineData(11, 59, 13, 0)]
+    [InlineData(9, 0, 10, 1)]
+    public async Task R1_Overlap_WordtGeweigerd(int beginUur, int beginMin, int eindUur, int eindMin)
+    {
+        var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
+        var (service, repo) = await ServiceMetBestaandeReservering(snijder, Om(10), Om(12));
+
+        await AssertGeweigerd(() => service.MakeReservationAsync(UserId, snijder, Om(beginUur, beginMin), Om(eindUur, eindMin)));
+
+        Assert.Single(repo.Data);
     }
 
     [Fact]
-    public async Task VolledigErvoor_WordtGeaccepteerd()
+    public async Task R1_VolledigOmBestaandeHeen_WordtGeweigerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var printer = NieuwApparaat(MetaApparaatSubTypes.Printer);
+        var (service, repo) = await ServiceMetBestaandeReservering(printer, Om(10), Om(12));
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(8), Om(9));
+        await AssertGeweigerd(() => service.MakeReservationAsync(UserId, printer, Om(9), Om(13)));
 
-        Assert.StartsWith(Geaccepteerd, resultaat);
+        Assert.Single(repo.Data);
     }
 
     [Fact]
-    public async Task VolledigErna_WordtGeaccepteerd()
+    public async Task R1_ZelfdeTijdvakAnderApparaat_WordtGeaccepteerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var snijder1 = NieuwApparaat(MetaApparaatSubTypes.Snijder, id: 1);
+        var snijder2 = NieuwApparaat(MetaApparaatSubTypes.Snijder, id: 2);
+        var (service, repo) = await ServiceMetBestaandeReservering(snijder1, Om(10), Om(12));
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(13), Om(14));
+        await service.MakeReservationAsync(UserId, snijder2, Om(10), Om(12));
 
-        Assert.StartsWith(Geaccepteerd, resultaat);
+        Assert.Equal(2, repo.Data.Count);
+    }
+
+    [Theory]
+    [InlineData(MetaApparaatSubTypes.Snijder, 120)]
+    [InlineData(MetaApparaatSubTypes.Printer, 720)]
+    [InlineData(MetaApparaatSubTypes.Soldeerstation, 240)]
+    [InlineData(MetaApparaatSubTypes.VRSet, 60)]
+    public async Task R2_PreciesMaximaleDuur_WordtGeaccepteerd(MetaApparaatSubTypes type, int minuten)
+    {
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
+
+        await service.MakeReservationAsync(UserId, NieuwApparaat(type), Om(8), Om(8).AddMinutes(minuten));
+
+        Assert.Single(repo.Data);
+    }
+
+    [Theory]
+    [InlineData(MetaApparaatSubTypes.Snijder, 121)]
+    [InlineData(MetaApparaatSubTypes.Printer, 721)]
+    [InlineData(MetaApparaatSubTypes.Soldeerstation, 241)]
+    [InlineData(MetaApparaatSubTypes.VRSet, 61)]
+    public async Task R2_EenMinuutTeLang_WordtGeweigerd(MetaApparaatSubTypes type, int minuten)
+    {
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
+
+        await AssertGeweigerd(() => service.MakeReservationAsync(UserId, NieuwApparaat(type), Om(8), Om(8).AddMinutes(minuten)));
+
+        Assert.Empty(repo.Data);
     }
 
     [Fact]
-    public async Task GedeeltelijkeOverlapAanHetEind_WordtGeweigerd()
+    public async Task R2_SessieOverMiddernacht_WordtGeaccepteerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(11), Om(13));
+        await service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Printer), Om(22, dag: 10), Om(2, dag: 11));
 
-        Assert.Equal(Geweigerd, resultaat);
+        Assert.Single(repo.Data);
     }
 
     [Fact]
-    public async Task GedeeltelijkeOverlapAanHetBegin_WordtGeweigerd()
+    public async Task R2_SessieVanMeerDanEenDag_WordtGeweigerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(9), Om(11));
+        await AssertGeweigerd(() => service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Snijder), Om(10, dag: 10), Om(10, 30, dag: 11)));
 
-        Assert.Equal(Geweigerd, resultaat);
+        Assert.Empty(repo.Data);
     }
 
     [Fact]
-    public async Task VolledigBinnenBestaande_WordtGeweigerd()
+    public async Task EindtijdGelijkAanBegintijd_WordtGeweigerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(10, 30), Om(11, 30));
+        await AssertGeweigerd(() => service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Snijder), Om(10), Om(10)));
 
-        Assert.Equal(Geweigerd, resultaat);
+        Assert.Empty(repo.Data);
     }
 
     [Fact]
-    public async Task VolledigOmBestaandeHeen_WordtGeweigerd()
+    public async Task EindtijdVoorBegintijd_WordtGeweigerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(9), Om(13));
+        await AssertGeweigerd(() => service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Snijder), Om(12), Om(10)));
 
-        Assert.Equal(Geweigerd, resultaat);
+        Assert.Empty(repo.Data);
+    }
+
+    [Theory]
+    [InlineData(ApparaatStatus.Onderhoud)]
+    [InlineData(ApparaatStatus.Defect)]
+    public async Task R3_ApparaatNietBeschikbaar_WordtGeweigerd(ApparaatStatus status)
+    {
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
+        var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
+        snijder.changeStatus(status);
+
+        await AssertGeweigerd(() => service.MakeReservationAsync(UserId, snijder, Om(10), Om(11)));
+
+        Assert.Empty(repo.Data);
+    }
+
+    [Theory]
+    [InlineData(11, 15, 11, 45)]
+    [InlineData(9, 0, 9, 45)]
+    public async Task R5_VrSetMetVijftienMinutenErtussen_WordtGeaccepteerd(int beginUur, int beginMin, int eindUur, int eindMin)
+    {
+        var vrSet = NieuwApparaat(MetaApparaatSubTypes.VRSet);
+        var (service, repo) = await ServiceMetBestaandeReservering(vrSet, Om(10), Om(11));
+
+        await service.MakeReservationAsync(UserId, vrSet, Om(beginUur, beginMin), Om(eindUur, eindMin));
+
+        Assert.Equal(2, repo.Data.Count);
+    }
+
+    [Theory]
+    [InlineData(11, 14, 11, 45)]
+    [InlineData(9, 0, 9, 46)]
+    [InlineData(11, 0, 11, 30)]
+    public async Task R5_VrSetMetMinderDanVijftienMinutenErtussen_WordtGeweigerd(int beginUur, int beginMin, int eindUur, int eindMin)
+    {
+        var vrSet = NieuwApparaat(MetaApparaatSubTypes.VRSet);
+        var (service, repo) = await ServiceMetBestaandeReservering(vrSet, Om(10), Om(11));
+
+        await AssertGeweigerd(() => service.MakeReservationAsync(UserId, vrSet, Om(beginUur, beginMin), Om(eindUur, eindMin)));
+
+        Assert.Single(repo.Data);
     }
 
     [Fact]
-    public async Task ExactHetzelfdeTijdvak_WordtGeweigerd()
+    public async Task Aanpassen_OverlapAlleenMetZichzelf_WordtGeaccepteerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
+        var (service, repo) = await ServiceMetBestaandeReservering(snijder, Om(10), Om(12));
+        var id = repo.Data.Single().id;
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(10), Om(12));
+        var gelukt = await service.AanpassenAsync(id, snijder, Om(10, 30), Om(12));
 
-        Assert.Equal(Geweigerd, resultaat);
+        Assert.True(gelukt);
+        Assert.Equal(Om(10, 30), repo.Data.Single().beginTijd);
+        Assert.Equal(Om(12), repo.Data.Single().eindTijd);
     }
 
     [Fact]
-    public async Task AansluitendErna_WordtGeaccepteerd()
+    public async Task Aanpassen_NaarOverlapMetAndereReservering_WordtGeweigerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
+        var (service, repo) = await ServiceMetBestaandeReservering(snijder, Om(10), Om(12));
+        await service.MakeReservationAsync(UserId, snijder, Om(13), Om(14));
+        var tweede = repo.Data.Single(r => r.beginTijd == Om(13));
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(12), Om(13));
+        await AssertGeweigerd(() => service.AanpassenAsync(tweede.id, snijder, Om(11), Om(13)));
 
-        Assert.StartsWith(Geaccepteerd, resultaat);
+        var opgeslagen = repo.Data.Single(r => r.id == tweede.id);
+        Assert.Equal(Om(13), opgeslagen.beginTijd);
+        Assert.Equal(Om(14), opgeslagen.eindTijd);
     }
 
     [Fact]
-    public async Task AansluitendErvoor_WordtGeaccepteerd()
+    public async Task Aanpassen_EindtijdVoorBegintijd_WordtGeweigerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
+        var (service, repo) = await ServiceMetBestaandeReservering(snijder, Om(10), Om(12));
+        var id = repo.Data.Single().id;
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(9), Om(10));
+        await AssertGeweigerd(() => service.AanpassenAsync(id, snijder, Om(12), Om(11)));
 
-        Assert.StartsWith(Geaccepteerd, resultaat);
+        Assert.Equal(Om(10), repo.Data.Single().beginTijd);
+        Assert.Equal(Om(12), repo.Data.Single().eindTijd);
     }
 
     [Fact]
-    public async Task EenMinuutOverlap_WordtGeweigerd()
+    public async Task Aanpassen_LangerDanMaximaleDuur_WordtGeweigerd()
     {
-        var snijder = new Snijder("Lasersnijder 1", "Werkplaats A");
-        var service = await ServiceMetBestaandeReservering(snijder);
+        var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
+        var (service, repo) = await ServiceMetBestaandeReservering(snijder, Om(10), Om(12));
+        var id = repo.Data.Single().id;
 
-        var resultaat = await service.MakeReservationAsync(UserId, snijder, Om(11, 59), Om(13));
+        await AssertGeweigerd(() => service.AanpassenAsync(id, snijder, Om(10), Om(12, 1)));
 
-        Assert.Equal(Geweigerd, resultaat);
+        Assert.Equal(Om(12), repo.Data.Single().eindTijd);
+    }
+
+    [Fact]
+    public async Task Aanpassen_OnbekendeReservering_GeeftFalse()
+    {
+        var repo = new NepReserveringRepository();
+        var service = new ReserveringService(repo);
+
+        var gelukt = await service.AanpassenAsync(999, NieuwApparaat(MetaApparaatSubTypes.Snijder), Om(10), Om(11));
+
+        Assert.False(gelukt);
     }
 }
