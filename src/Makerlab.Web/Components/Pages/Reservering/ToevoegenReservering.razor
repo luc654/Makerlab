@@ -9,6 +9,7 @@
 @inject ApparaatService ApparaatService
 @inject NavigationManager NavigationManager
 
+@inject IJSRuntime JSRuntime
 
 <h1>Reservering toevoegen</h1>
 <hr />
@@ -46,8 +47,7 @@ else
             <label for="type" class="form-label">Apparaat</label>
             <div class="col-md-4">
                 <InputSelect id="type" class="form-select"
-                             Value="selectedApparaatId"
-                             ValueChanged="@((int id) => OnApparaatChanged(id))"
+                             Value="selectedApparaatId"  ValueChanged="@((int id) => OnApparaatChanged(id))"
                              ValueExpression="@(() => selectedApparaatId)">
                     <option value="0" disabled>-- Kies een apparaat --</option>
                     @foreach (var apparaat in apparaten)
@@ -127,8 +127,9 @@ else
         }
     }
 
-    private void Cancel()
+    // https://stackoverflow.com/questions/62561926/blazor-navigation-manager-go-back o algo
+    private async Task Cancel()
     {
-        NavigationManager.NavigateTo("/reservering");
+        await JSRuntime.InvokeVoidAsync("history.back");
     }
 }
