@@ -67,10 +67,8 @@ public class ReserveringServiceTest
 
     private static async Task AssertGeweigerd(Func<Task> actie)
     {
-        var ex = await Record.ExceptionAsync(actie);
-        Assert.NotNull(ex);
-        Assert.True(ex is ReserveringGeweigerdException or ArgumentException,
-            $"Verwacht een weigering, maar kreeg {ex!.GetType().Name}: {ex.Message}");
+        var ex = await Assert.ThrowsAsync<ReserveringGeweigerdException>(actie);
+        Assert.False(string.IsNullOrWhiteSpace(ex.Message));
     }
 
     private static async Task<(ReserveringService service, NepReserveringRepository repo)> ServiceMetBestaandeReservering(
@@ -78,7 +76,7 @@ public class ReserveringServiceTest
     {
         var repo = new NepReserveringRepository();
         var service = new ReserveringService(repo);
-        await service.MakeReservationAsync(UserId, apparaat, begin, eind);
+        Assert.True(await service.MakeReservationAsync(UserId, apparaat, begin, eind));
         return (service, repo);
     }
 
@@ -88,7 +86,7 @@ public class ReserveringServiceTest
         var repo = new NepReserveringRepository();
         var service = new ReserveringService(repo);
 
-        await service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Snijder), Om(10), Om(12));
+        Assert.True(await service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Snijder), Om(10), Om(12)));
 
         Assert.Single(repo.Data);
     }
@@ -103,7 +101,7 @@ public class ReserveringServiceTest
         var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
         var (service, repo) = await ServiceMetBestaandeReservering(snijder, Om(10), Om(12));
 
-        await service.MakeReservationAsync(UserId, snijder, Om(beginUur, beginMin), Om(eindUur, eindMin));
+        Assert.True(await service.MakeReservationAsync(UserId, snijder, Om(beginUur, beginMin), Om(eindUur, eindMin)));
 
         Assert.Equal(2, repo.Data.Count);
     }
@@ -143,7 +141,7 @@ public class ReserveringServiceTest
         var snijder2 = NieuwApparaat(MetaApparaatSubTypes.Snijder, id: 2);
         var (service, repo) = await ServiceMetBestaandeReservering(snijder1, Om(10), Om(12));
 
-        await service.MakeReservationAsync(UserId, snijder2, Om(10), Om(12));
+        Assert.True(await service.MakeReservationAsync(UserId, snijder2, Om(10), Om(12)));
 
         Assert.Equal(2, repo.Data.Count);
     }
@@ -158,7 +156,7 @@ public class ReserveringServiceTest
         var repo = new NepReserveringRepository();
         var service = new ReserveringService(repo);
 
-        await service.MakeReservationAsync(UserId, NieuwApparaat(type), Om(8), Om(8).AddMinutes(minuten));
+        Assert.True(await service.MakeReservationAsync(UserId, NieuwApparaat(type), Om(8), Om(8).AddMinutes(minuten)));
 
         Assert.Single(repo.Data);
     }
@@ -184,7 +182,7 @@ public class ReserveringServiceTest
         var repo = new NepReserveringRepository();
         var service = new ReserveringService(repo);
 
-        await service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Printer), Om(22, dag: 10), Om(2, dag: 11));
+        Assert.True(await service.MakeReservationAsync(UserId, NieuwApparaat(MetaApparaatSubTypes.Printer), Om(22, dag: 10), Om(2, dag: 11)));
 
         Assert.Single(repo.Data);
     }
@@ -245,7 +243,7 @@ public class ReserveringServiceTest
         var vrSet = NieuwApparaat(MetaApparaatSubTypes.VRSet);
         var (service, repo) = await ServiceMetBestaandeReservering(vrSet, Om(10), Om(11));
 
-        await service.MakeReservationAsync(UserId, vrSet, Om(beginUur, beginMin), Om(eindUur, eindMin));
+        Assert.True(await service.MakeReservationAsync(UserId, vrSet, Om(beginUur, beginMin), Om(eindUur, eindMin)));
 
         Assert.Equal(2, repo.Data.Count);
     }
@@ -283,7 +281,7 @@ public class ReserveringServiceTest
     {
         var snijder = NieuwApparaat(MetaApparaatSubTypes.Snijder);
         var (service, repo) = await ServiceMetBestaandeReservering(snijder, Om(10), Om(12));
-        await service.MakeReservationAsync(UserId, snijder, Om(13), Om(14));
+        Assert.True(await service.MakeReservationAsync(UserId, snijder, Om(13), Om(14)));
         var tweede = repo.Data.Single(r => r.beginTijd == Om(13));
 
         await AssertGeweigerd(() => service.AanpassenAsync(tweede.id, snijder, Om(11), Om(13)));
