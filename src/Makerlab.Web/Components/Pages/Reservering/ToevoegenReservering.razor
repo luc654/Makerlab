@@ -2,6 +2,7 @@
 @using Makerlab.Domain.Apparaten
 @using Makerlab.Application.Apparaten
 @using Makerlab.Application.Reserveringen
+@using Makerlab.Domain.Reservering
 @using Makerlab.Web.Components.Pages.Apparaten
 
 @inject ReserveringService ReserveringService
@@ -110,9 +111,15 @@ else
             await ReserveringService.MakeReservationAsync(-1, form.Apparaat, form.Begintijd, form.Eindtijd);
             Cancel();
         }
-        catch (ArgumentException ex)
+        // Error regarding logic e.g. overlapping reservations
+        catch (ReserveringGeweigerdException ex)
         {
             errorMessage = ex.Message;
+        }
+        // Error regarding something weird happening. should not show
+        catch (ArgumentException ex)
+        {
+            errorMessage = $"Oopsies! {ex.Message}";
         }
         finally
         {

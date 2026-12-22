@@ -165,10 +165,15 @@ yeah i dont know what the fuck is going on either
 
             Cancel();
         }
+        // Error regarding logic e.g. overlapping reservations
+        catch (ReserveringGeweigerdException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        // Error regarding something weird happening. should not show
         catch (ArgumentException ex)
         {
-            // Thrown by the domain (EditApparaat) when the input breaks a rule
-            errorMessage = ex.Message;
+            errorMessage = $"Oopsies! {ex.Message}";
         }
         finally
         {
