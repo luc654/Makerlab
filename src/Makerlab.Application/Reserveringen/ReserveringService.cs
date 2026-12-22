@@ -70,6 +70,10 @@ public class ReserveringService
         var reservering = await _repository.HaalOpAsync(id);
         if (reservering is null) return false;
 
+        if (!checkStatusOfApparaat(apparaat)) throw new ReserveringGeweigerdException($"Reservering gefaald omdat apparaat status '{apparaat.Status}' heeft");
+        if(!validateInputTime(beginTijd, eindtijd))throw new ReserveringGeweigerdException($"Eindtijd moet na begintijd zijn");
+        if(!validateMaxSessionTime(beginTijd, eindtijd, apparaat.MaxSessieDuur))throw new ReserveringGeweigerdException($"Een sessie op dit apparaat mag maximaal {apparaat.MaxSessieDuur.TotalHours} uur duren.");
+        
         reservering.EditReservering(apparaat, beginTijd, eindtijd);
 
         if (await IsConflictAsync(reservering))
