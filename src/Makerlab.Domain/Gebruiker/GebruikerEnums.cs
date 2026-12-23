@@ -1,6 +1,6 @@
 namespace Makerlab.Domain.Gebruiker;
 
-public enum Rollen
+public enum GebruikerEnums
 {
     Student,
     Medewerker,
