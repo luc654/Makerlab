@@ -9,7 +9,9 @@ public class Reservering
     public DateTime beginTijd { get; private set; }
     public DateTime eindTijd { get; private set; }
 
-
+    public DateTime? werkelijkBegin { get; private set; }
+    public DateTime? werkelijkEind { get; private set; }
+    
     private Reservering() { }  
 
     public Reservering(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
@@ -41,4 +43,8 @@ public class Reservering
         this.eindTijd = eindtijd;
     }
 
+    public void RegistreerGebruik(DateTime beginTijd, DateTime eindTijd, int gram)
+    {
+        
+    }
 }

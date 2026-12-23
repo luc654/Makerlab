@@ -66,6 +66,12 @@ namespace Makerlab.Infrastructure.Migrations
                     b.Property<int>("userId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("werkelijkBegin")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("werkelijkEind")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("id");
 
                     b.HasIndex("apparaatId");
