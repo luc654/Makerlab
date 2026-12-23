@@ -6,3 +6,11 @@ public enum GebruikerEnums
     Medewerker,
     Labbeheerder
 }
+
+// no idea what to call this shit
+public enum GebruikerBevoegdheidsStatus
+{
+    Student,
+    Medewerker,
+    Extern
+}
