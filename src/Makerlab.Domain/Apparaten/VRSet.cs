@@ -9,7 +9,7 @@ public class VRSet : Apparaat
 
     public override TimeSpan IntervalTime => new TimeSpan(0, 0, 15, 0, 0);
 
-    public decimal calculateCost()
+    public override decimal BerekenBasiskosten(TimeSpan totalTime, int grams)
     {
         throw new NotImplementedException();
     }
