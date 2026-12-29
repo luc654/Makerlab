@@ -46,8 +46,12 @@ public class Reservering
         this.eindTijd = eindtijd;
     }
 
-    public void RegistreerGebruik(DateTime beginTijd, DateTime eindTijd, int gram)
+    public void RegistreerGebruik(DateTime beginTijd, DateTime eindTijd, int gram, decimal cost)
     {
-        
+        werkelijkBegin = beginTijd;
+        werkelijkEind = eindTijd;
+        gramFilament = gram;
+        this.kosten = kosten;
+
     }
 }
