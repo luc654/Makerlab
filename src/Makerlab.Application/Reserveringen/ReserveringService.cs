@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using Makerlab.Domain.Apparaten;
+using Makerlab.Domain.Gebruiker;
 using Makerlab.Domain.Kosten;
 using Microsoft.VisualBasic;
 
@@ -103,26 +104,25 @@ public class ReserveringService
 
 
 
-    public async Task<Decimal> RegistreerGebruikAsync(int reserveringId,  DateTime beginTijd, DateTime eindtijd, int gram)
+    public async Task<decimal> RegistreerGebruikAsync(int reserveringId, DateTime beginTijd, DateTime eindtijd, int gram, GebruikerEnums rol)
     {
-        if (beginTijd != DateTime.MinValue && eindtijd != DateTime.MinValue)
-        {
-        KostenBerekenaar kostenBerekenaar = new KostenBerekenaar();
-        Reservering reservering = await HaalOpAsync(reserveringId);
-        Apparaat apparaat = reservering.apparaat;
+        if (beginTijd == DateTime.MinValue || eindtijd == DateTime.MinValue)
+            throw new ReserveringBetalingFoutException("Vul de werkelijke begin- en eindtijd in.");
 
-        
-        if (!isReservationDone(beginTijd)) throw new ReserveringGeweigerdException($"Reservering is nog niet begonnon");
+        var reservering = await HaalOpAsync(reserveringId);
+        if (reservering is null)
+            throw new ReserveringGeweigerdException("Deze reservering bestaat niet.");
 
-        decimal price = kostenBerekenaar.Bereken(apparaat, berekenDuur(beginTijd, eindtijd), gram, null);
+        if (!isReservationDone(beginTijd))
+            throw new ReserveringGeweigerdException("Reservering is nog niet begonnen.");
+
+        var kostenBerekenaar = new KostenBerekenaar();
+        decimal price = kostenBerekenaar.Bereken(reservering.apparaat, berekenDuur(beginTijd, eindtijd), gram, rol);
+
         reservering.RegistreerGebruik(beginTijd, eindtijd, gram, price);
         await _repository.BijwerkenAsync(reservering);
+
         return price;
-        }
-        
-        
-        throw new ReserveringBetalingFoutException("Reservering nog niet gedaan");
-        
     }
 
     private bool isReservationDone(DateTime beginTijd)
