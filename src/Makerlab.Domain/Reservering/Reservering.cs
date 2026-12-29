@@ -12,6 +12,9 @@ public class Reservering
     public DateTime? werkelijkBegin { get; private set; }
     public DateTime? werkelijkEind { get; private set; }
     
+    public int? gramFilament { get; private set; }
+    public decimal? kosten { get; private set; }
+    
     private Reservering() { }  
 
     public Reservering(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
