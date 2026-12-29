@@ -103,25 +103,26 @@ public class ReserveringService
 
 
 
-    public async void RegistreerGebruikAsync(int reserveringId, int gram,
-        Printer.Filamenttype filamenttype= Printer.Filamenttype.PETG)
+    public async Task<Decimal> RegistreerGebruikAsync(int reserveringId,  DateTime beginTijd, DateTime eindtijd, int gram)
     {
+        if (beginTijd != DateTime.MinValue && eindtijd != DateTime.MinValue)
+        {
         KostenBerekenaar kostenBerekenaar = new KostenBerekenaar();
         Reservering reservering = await HaalOpAsync(reserveringId);
         Apparaat apparaat = reservering.apparaat;
 
         
-        if (!isReservationDone(reservering.beginTijd)) throw new ReserveringGeweigerdException($"Reservering is nog niet begonnon");
+        if (!isReservationDone(beginTijd)) throw new ReserveringGeweigerdException($"Reservering is nog niet begonnon");
 
-        if (reservering.werkelijkBegin.HasValue && reservering.werkelijkEind.HasValue)
-        {
-        decimal price = kostenBerekenaar.Bereken(apparaat, berekenDuur(reservering.werkelijkBegin.Value, reservering.werkelijkEind.Value), gram, null);
+        decimal price = kostenBerekenaar.Bereken(apparaat, berekenDuur(beginTijd, eindtijd), gram, null);
+        reservering.RegistreerGebruik(beginTijd, eindtijd, gram, price);
+        await _repository.BijwerkenAsync(reservering);
+        return price;
+        }
         
-        }
-        else
-        {
-            throw new ReserveringBetalingFoutException("Reservering nog niet gedaan");
-        }
+        
+        throw new ReserveringBetalingFoutException("Reservering nog niet gedaan");
+        
     }
 
     private bool isReservationDone(DateTime beginTijd)
