@@ -12,15 +12,14 @@ public class Printer : Apparaat
 
     // Takes the amount of grams, returns a price. For simplisity sake round grams upwards
     // 
-    public decimal calculateCost(TimeSpan totalTime, int grams)
+    public override decimal BerekenBasiskosten(TimeSpan totalTime, int grams)
     {
         throw new NotImplementedException();
     }
-}
+    public enum Filamenttype
+    {
+        PLA,
+        PETG
+    }
 
-// See 'kosten'
-enum Filamenttype
-{
-    PLA,
-    PETG
 }
