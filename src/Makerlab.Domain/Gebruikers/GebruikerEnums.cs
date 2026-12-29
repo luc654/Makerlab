@@ -4,7 +4,8 @@ public enum GebruikerEnums
 {
     Student,
     Medewerker,
-    Labbeheerder
+    Labbeheerder,
+    Extern
 }
 
 // no idea what to call this shit
