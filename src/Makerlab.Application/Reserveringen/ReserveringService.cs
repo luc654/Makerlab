@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using Makerlab.Domain.Apparaten;
+using Makerlab.Domain.Kosten;
 using Microsoft.VisualBasic;
 
 namespace Makerlab.Application.Reserveringen;
@@ -98,5 +99,38 @@ public class ReserveringService
     {
         if (eindtijd - begintijd > MaxSessieDuur) return false;
         return true;
+    }
+
+
+
+    public async void RegistreerGebruikAsync(int reserveringId, int gram,
+        Printer.Filamenttype filamenttype= Printer.Filamenttype.PETG)
+    {
+        KostenBerekenaar kostenBerekenaar = new KostenBerekenaar();
+        Reservering reservering = await HaalOpAsync(reserveringId);
+        Apparaat apparaat = reservering.apparaat;
+
+        
+        if (!isReservationDone(reservering.beginTijd)) throw new ReserveringGeweigerdException($"Reservering is nog niet begonnon");
+
+        if (reservering.werkelijkBegin.HasValue && reservering.werkelijkEind.HasValue)
+        {
+        decimal price = kostenBerekenaar.Bereken(apparaat, berekenDuur(reservering.werkelijkBegin.Value, reservering.werkelijkEind.Value), gram, null);
+        
+        }
+        else
+        {
+            throw new ReserveringBetalingFoutException("Reservering nog niet gedaan");
+        }
+    }
+
+    private bool isReservationDone(DateTime beginTijd)
+    {
+        return DateTime.Now >= beginTijd;
+    }
+
+    private TimeSpan berekenDuur(DateTime werkelijkBeginTijd, DateTime werkelijkEindTijd)
+    {
+        return werkelijkEindTijd - werkelijkBeginTijd;
     }
 }
