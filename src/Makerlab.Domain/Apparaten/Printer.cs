@@ -12,7 +12,7 @@ public class Printer : Apparaat
     
     public override decimal BerekenBasiskosten(TimeSpan totalTime, int grams)
     {
-        // round hours upwards because fuck the students
+        // round hours upwards because why not
         decimal startedHours = (decimal)Math.Ceiling(totalTime.TotalHours);
         return (grams * 0.05m) + (startedHours * 0.50m);
     }
