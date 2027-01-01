@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Makerlab.Domain.Apparaten;
 using Makerlab.Domain.Gebruiker;
 
 namespace Makerlab.Web.Components.Pages.Apparaten;

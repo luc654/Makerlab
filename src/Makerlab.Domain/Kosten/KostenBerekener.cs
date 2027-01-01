@@ -7,10 +7,6 @@ public class KostenBerekenaar
 {
     public decimal Bereken(Apparaat apparaat, TimeSpan duur, int gram, Gebruiker.GebruikerEnums rol)
     {
-        // ITariefSoort tarief = TariefVoor(gebruiker.rol);
-        // decimal basis = apparaat.BerekenBasiskosten(duur, gram);
-        // return Math.Round(tarief.BerekenBedrag(basis), 2, MidpointRounding.AwayFromZero);
-        
         return Math.Round(TariefVoor(rol).BerekenBedrag(apparaat.BerekenBasiskosten(duur, gram)), 2, MidpointRounding.AwayFromZero);
     }
 

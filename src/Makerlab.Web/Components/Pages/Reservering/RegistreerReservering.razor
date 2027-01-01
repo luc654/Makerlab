@@ -1,20 +1,17 @@
 @page "/reserveringen/register/{reserveringId:int}"
 @using System.Globalization
 @using Makerlab.Domain.Apparaten
-@using Makerlab.Application.Apparaten
 @using Makerlab.Application.Reserveringen
 @using Makerlab.Domain.Gebruiker
 @using Makerlab.Domain.Reservering
 @using Makerlab.Web.Components.Pages.Apparaten
 
 @inject ReserveringService ReserveringService
-@inject ApparaatService ApparaatService
 
 
 @inject IJSRuntime JSRuntime
 
 
-@inject NavigationManager NavigationManager
 
 <h1>Apparaat registreren</h1>
 <hr />
@@ -128,15 +125,6 @@ else
     private string? errorMessage;
     private decimal? opgeslagenPrijs;
 
-    private List<Apparaat>? apparaten;
-    private int selectedApparaatId;
-
-
-    protected override async Task OnInitializedAsync()
-    {
-        apparaten = await ApparaatService.AlleAsync();
-    }
-    
 
     @* Runs after parameters are set, and AGAIN whenever they change - so
        navigating from /edit/3 to /edit/7 reloads correctly. (OnInitializedAsync
@@ -150,7 +138,6 @@ else
         currentReservering = await ReserveringService.HaalOpAsync(ReserveringId);
         if (currentReservering is not null)
         {
-            selectedApparaatId = currentReservering.apparaat.Id;
             // ERHMNNN WHY ARE YOU DEFAULTING TO STUDNET ROLE??? SHOULDN YOU FIRST IMPLEMENT LOGGING IN??? 
             form = new FormModelRegistreerReservering
             {
@@ -172,14 +159,6 @@ else
 
         try
         {
-            Apparaat selectedApparaat = await ApparaatService.HaalOpAsync(selectedApparaatId);
-            
-            if (selectedApparaat is null)
-            {
-                errorMessage = "Dit apparaat bestaat niet meer, hervers de pagina.";
-                return;
-            }
-
             opgeslagenPrijs = await ReserveringService.RegistreerGebruikAsync(currentReservering!.id, form.WerkelijkBegin, form.WerkelijkEind, form.Gram, form.Rol);
         }
         // Error regarding logic e.g. overlapping reservations

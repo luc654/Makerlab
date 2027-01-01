@@ -1,15 +1,12 @@
-using System.Runtime.InteropServices.JavaScript;
 using Makerlab.Domain.Apparaten;
 using Makerlab.Domain.Gebruiker;
 using Makerlab.Domain.Kosten;
-using Microsoft.VisualBasic;
 
 namespace Makerlab.Application.Reserveringen;
 using Makerlab.Domain.Reservering;
 
 public class ReserveringService
 {
-    // private List<Reservering> _reserveringens = new();
 
     
     private readonly IReserveringRepository _repository;
@@ -55,7 +52,6 @@ public class ReserveringService
         if(!validateInputTime(beginTijd, eindTijd))throw new ReserveringGeweigerdException($"Eindtijd moet na begintijd zijn");
         if(!validateMaxSessionTime(beginTijd, eindTijd, apparaat.MaxSessieDuur))throw new ReserveringGeweigerdException($"Een sessie op dit apparaat mag maximaal {apparaat.MaxSessieDuur.TotalHours} uur duren.");
         Reservering attemptedReservation = new Reservering(userId, apparaat, beginTijd, eindTijd);
-        int reservationId = attemptedReservation.id;
         
         // upon editing this, also edit test functions
 
