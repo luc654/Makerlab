@@ -1,13 +1,12 @@
-using System.Runtime.InteropServices.JavaScript;
 using Makerlab.Domain.Apparaten;
-using Microsoft.VisualBasic;
+using Makerlab.Domain.Gebruiker;
+using Makerlab.Domain.Kosten;
 
 namespace Makerlab.Application.Reserveringen;
 using Makerlab.Domain.Reservering;
 
 public class ReserveringService
 {
-    // private List<Reservering> _reserveringens = new();
 
     
     private readonly IReserveringRepository _repository;
@@ -45,7 +44,6 @@ public class ReserveringService
     
     
     
-    // string cause we need to inform the user what happened
     public async Task<bool> MakeReservationAsync(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
     {
         
@@ -54,7 +52,6 @@ public class ReserveringService
         if(!validateInputTime(beginTijd, eindTijd))throw new ReserveringGeweigerdException($"Eindtijd moet na begintijd zijn");
         if(!validateMaxSessionTime(beginTijd, eindTijd, apparaat.MaxSessieDuur))throw new ReserveringGeweigerdException($"Een sessie op dit apparaat mag maximaal {apparaat.MaxSessieDuur.TotalHours} uur duren.");
         Reservering attemptedReservation = new Reservering(userId, apparaat, beginTijd, eindTijd);
-        int reservationId = attemptedReservation.id;
         
         // upon editing this, also edit test functions
 
@@ -98,5 +95,49 @@ public class ReserveringService
     {
         if (eindtijd - begintijd > MaxSessieDuur) return false;
         return true;
+    }
+
+
+
+    public async Task<decimal> RegistreerGebruikAsync(int reserveringId, DateTime beginTijd, DateTime eindtijd, int gram, GebruikerEnums rol)
+    {
+        
+        
+        if (beginTijd == DateTime.MinValue || eindtijd == DateTime.MinValue)
+            throw new ReserveringBetalingFoutException("Vul de werkelijke begin- en eindtijd in.");
+
+        var reservering = await HaalOpAsync(reserveringId);
+        if (reservering is null)
+            throw new ReserveringGeweigerdException("Deze reservering bestaat niet.");
+
+        if (reservering.IsGeregistreerd)
+            throw new ReserveringGeweigerdException("Het gebruik van deze reservering is al geregistreerd.");
+        
+        if (!isReservationDone(beginTijd))
+            throw new ReserveringGeweigerdException("Reservering is nog niet begonnen.");
+
+        if(beginTijd >= eindtijd)
+            throw new ReserveringGeweigerdException("Begintijd kan niet later dan eindtijd zijn.");
+            
+        if(gram < 0)
+            throw new ReserveringGeweigerdException("erhm gram kan mag niet nul zijn.");
+            
+        var kostenBerekenaar = new KostenBerekenaar();
+        decimal price = kostenBerekenaar.Bereken(reservering.apparaat, berekenDuur(beginTijd, eindtijd), gram, rol);
+
+        reservering.RegistreerGebruik(beginTijd, eindtijd, gram, price);
+        await _repository.BijwerkenAsync(reservering);
+
+        return price;
+    }
+
+    private bool isReservationDone(DateTime beginTijd)
+    {
+        return DateTime.Now >= beginTijd;
+    }
+
+    private TimeSpan berekenDuur(DateTime werkelijkBeginTijd, DateTime werkelijkEindTijd)
+    {
+        return werkelijkEindTijd - werkelijkBeginTijd;
     }
 }

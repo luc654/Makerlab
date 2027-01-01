@@ -63,8 +63,20 @@ namespace Makerlab.Infrastructure.Migrations
                     b.Property<DateTime>("eindTijd")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("gramFilament")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("kosten")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("userId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("werkelijkBegin")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("werkelijkEind")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("id");
 
