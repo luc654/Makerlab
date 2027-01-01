@@ -14,6 +14,8 @@ public class Reservering
     
     public int? gramFilament { get; private set; }
     public decimal? kosten { get; private set; }
+    public bool IsGeregistreerd => werkelijkEind.HasValue;
+
     
     private Reservering() { }  
 
@@ -54,4 +56,5 @@ public class Reservering
         this.kosten = cost;
 
     }
+    
 }
