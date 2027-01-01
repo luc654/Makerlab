@@ -124,6 +124,9 @@ public class ReserveringService
         if(beginTijd >= eindtijd)
             throw new ReserveringGeweigerdException("Begintijd kan niet later dan eindtijd zijn.");
             
+        if(gram < 0)
+            throw new ReserveringGeweigerdException("erhm gram kan mag niet nul zijn.");
+            
         var kostenBerekenaar = new KostenBerekenaar();
         decimal price = kostenBerekenaar.Bereken(reservering.apparaat, berekenDuur(beginTijd, eindtijd), gram, rol);
 
