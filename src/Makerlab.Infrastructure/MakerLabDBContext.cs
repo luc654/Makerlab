@@ -1,10 +1,12 @@
 using Makerlab.Domain.Apparaten;
 using Makerlab.Domain.Reservering;
 using Microsoft.EntityFrameworkCore;
+using Makerlab.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace Makerlab.Infrastructure;
 // https://dev.to/auyeungdavid_2847435260/step-by-step-guide-build-a-crud-blazor-app-with-entity-framework-and-postgresql-3ccj
-public class MakerLabDBContext : DbContext
+public class MakerLabDBContext :  IdentityDbContext<ApplicationUser>
 {
     public MakerLabDBContext(DbContextOptions<MakerLabDBContext> options) : base(options) { }
 

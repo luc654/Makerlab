@@ -4,4 +4,20 @@
     <li><NavLink href="/apparaten" Match="NavLinkMatch.All">View apparaten </NavLink></li>
     <li><NavLink href="/reservering" Match="NavLinkMatch.All">View reserveringen </NavLink></li>
     <li><NavLink href="/reservering/timeblocks" Match="NavLinkMatch.All">View timeblocks </NavLink></li>
+    <AuthorizeView>
+        <Authorized>
+            <li><NavLink href="Account/Manage">@context.User.Identity?.Name</NavLink></li>
+            <li>
+                <form action="Account/Logout" method="post">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="ReturnUrl" value="" />
+                    <button type="submit">Uitloggen</button>
+                </form>
+            </li>
+        </Authorized>
+        <NotAuthorized>
+            <li><NavLink href="Account/Register">Registreren</NavLink></li>
+            <li><NavLink href="Account/Login">Inloggen</NavLink></li>
+        </NotAuthorized>
+    </AuthorizeView>
 </ul>

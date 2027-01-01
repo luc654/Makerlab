@@ -6,12 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
     <link rel="stylesheet" href="app.css" />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
-    <script src="_framework/blazor.web.js"></script>
+<Routes @rendermode="PageRenderMode" />
+<script src="_framework/blazor.web.js"></script>
+<script src="Components/Account/Shared/PasskeySubmit.razor.js" type="module"></script>
 </body>
 
 </html>
+
+@code {
+// Account pages render static (cookie must be set in the HTTP response), all other pages run Interactive Server
+// simply meaning, checks if page is a  account thingie like login, if so the page is NOT an interactive server because it needs to add a cookie 
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private IComponentRenderMode? PageRenderMode =>
+        HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
+}
