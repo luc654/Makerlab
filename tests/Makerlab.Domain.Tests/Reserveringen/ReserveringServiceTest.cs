@@ -36,9 +36,8 @@ public class NepReserveringRepository : IReserveringRepository
     private static Reservering Kopie(Reservering bron)
     {
         var kopie = (Reservering)Activator.CreateInstance(typeof(Reservering), nonPublic: true)!;
-        foreach (var naam in new[] { "id", "userId", "apparaat", "beginTijd", "eindTijd" })
+        foreach (var eigenschap in typeof(Reservering).GetProperties().Where(p => p.GetSetMethod(true) is not null))
         {
-            var eigenschap = typeof(Reservering).GetProperty(naam)!;
             eigenschap.SetValue(kopie, eigenschap.GetValue(bron));
         }
         return kopie;
