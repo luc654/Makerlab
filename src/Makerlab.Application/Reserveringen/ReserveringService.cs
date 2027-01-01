@@ -47,7 +47,6 @@ public class ReserveringService
     
     
     
-    // string cause we need to inform the user what happened
     public async Task<bool> MakeReservationAsync(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
     {
         
