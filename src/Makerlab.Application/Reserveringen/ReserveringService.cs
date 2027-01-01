@@ -121,6 +121,9 @@ public class ReserveringService
         if (!isReservationDone(beginTijd))
             throw new ReserveringGeweigerdException("Reservering is nog niet begonnen.");
 
+        if(beginTijd >= eindtijd)
+            throw new ReserveringGeweigerdException("Begintijd kan niet later dan eindtijd zijn.");
+            
         var kostenBerekenaar = new KostenBerekenaar();
         decimal price = kostenBerekenaar.Bereken(reservering.apparaat, berekenDuur(beginTijd, eindtijd), gram, rol);
 
