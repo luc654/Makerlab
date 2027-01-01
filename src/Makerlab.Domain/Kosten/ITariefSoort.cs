@@ -45,7 +45,6 @@ public abstract class ITariefSoort
 
     protected static class RolTarief
     {
-        // Add these M otehrwise the calculation will freak out because this language is made by bill gates and bill gates is 
         public const decimal Student    = 1.00m;
         public const decimal Medewerker = 0.50m;
         public const decimal Extern     = 1.50m;
