@@ -1,7 +1,5 @@
 @page "/reservering"
-@using Makerlab.Application.Apparaten
 @using Makerlab.Application.Reserveringen
-@using Makerlab.Domain.Apparaten
 @using Makerlab.Domain.Reservering
 @inject ReserveringService ReserveringService
 
@@ -16,22 +14,31 @@
 else
 {
     <table>
-        <thead><tr><th>ID</th><th>Apparaat</th><th>Begin</th><th>Eind</th><th></th><th></th></tr></thead>
-        <tbody>
-        @foreach (var a in reserveringen)
+        <thead><tr><th>ID</th><th>Gebruiker</th><th>Apparaat</th><th>Begin</th><th>Eind</th><th>Werkelijk begin</th><th>Werkelijk eind</th><th>Gram</th><th>Kosten</th><th></th><th></th></tr></thead>        <tbody>
+        @foreach (var r in reserveringen)
         {
             <tr>
-                <td>@a.id</td>
-                <td>@a.apparaat.Id | @a.apparaat.Naam</td>
-                <td>@a.beginTijd</td>
-                <td>@a.eindTijd</td>
+                <td>@r.id</td>
+                <td>@r.userId</td>
+                <td>@r.apparaat.Naam</td>
+                <td>@r.beginTijd.ToString("dd-MM-yyyy HH:mm")</td>
+                <td>@r.eindTijd.ToString("dd-MM-yyyy HH:mm")</td>
+                <td>@(r.werkelijkBegin?.ToString("dd-MM-yyyy HH:mm") ?? "–")</td>
+                <td>@(r.werkelijkEind?.ToString("dd-MM-yyyy HH:mm") ?? "–")</td>
+                <td>@(r.gramFilament?.ToString() ?? "–")</td>
+                <td>@(r.kosten?.ToString("C", new System.Globalization.CultureInfo("nl-NL")) ?? "–")</td>
                 <td>
-                    <a href='/reserveringen/edit/@a.id' class="btn btn-outline-dark" role="button">
+                    <a href='/reserveringen/edit/@r.id' class="btn btn-outline-dark" role="button">
                         Aanpassen
                     </a>
                 </td>
                 <td>
-                    <button class="btn btn-danger btn-sm" @onclick="() => Verwijder(a.id)">Verwijderen</button>
+                    <a href='/reserveringen/register/@r.id' class="btn btn-outline-dark" role="button">
+                        Registreer gebruik
+                    </a>
+                </td>
+                <td>
+                    <button class="btn btn-danger btn-sm" @onclick="() => Verwijder(r.id)">Verwijderen</button>
                 </td>
             </tr>
         }

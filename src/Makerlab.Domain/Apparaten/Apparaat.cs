@@ -39,7 +39,7 @@ public abstract class Apparaat
         Locatie = locatie.Trim();
     }
     
-    
+    public abstract decimal BerekenBasiskosten(TimeSpan duur, int gram);
 }
 
 

@@ -1,0 +1,189 @@
+@page "/reserveringen/register/{reserveringId:int}"
+@using System.Globalization
+@using Makerlab.Domain.Apparaten
+@using Makerlab.Application.Reserveringen
+@using Makerlab.Domain.Gebruiker
+@using Makerlab.Domain.Reservering
+@using Makerlab.Web.Components.Pages.Apparaten
+
+@inject ReserveringService ReserveringService
+
+
+@inject IJSRuntime JSRuntime
+
+
+
+<h1>Apparaat registreren</h1>
+<hr />
+
+@if (isLoading)
+{
+    <p><em>Laden...</em></p>
+}
+else if (currentReservering is null)
+{
+    <p class="text-danger">Apparaat niet gevonden.</p>
+    <button type="button" class="btn btn-light" @onclick="Cancel">Terug naar overzicht</button>
+}
+else
+{
+
+        <div class="mb-3">
+            <label class="form-label">Geplande begintijd</label>
+            <div class="col-md-4">
+                <input type="datetime-local" class="form-control" readonly
+                       value="@currentReservering.beginTijd.ToString("yyyy-MM-ddTHH:mm")" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Geplande eindtijd</label>
+            <div class="col-md-4">
+                <input type="datetime-local" class="form-control" readonly
+                       value="@currentReservering.eindTijd.ToString("yyyy-MM-ddTHH:mm")" />
+            </div>
+        </div>
+        
+    <EditForm Model="form" OnValidSubmit="RegisterReservation" FormName="registreer-reservering">
+
+        <DataAnnotationsValidator />
+
+       
+        <div class="mb-3">
+            <label for="begintijd" class="form-label">Werkelijke begintijd</label>
+            <div class="col-md-4">
+                <input type="datetime-local" id="begintijd" class="form-control" min="2020-01-01T00:00"
+                           @bind="form.WerkelijkBegin"
+                           @bind:event="oninput" />
+            </div>
+            <ValidationMessage For="@(() => form.WerkelijkBegin)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="eindtijd" class="form-label">Werkelijke eindtijd</label>
+            <div class="col-md-4">
+                <input type="datetime-local" id="eindtijd" class="form-control" min="2020-01-01T00:00"
+                           @bind="form.WerkelijkEind"
+                           @bind:event="oninput" />
+            </div>
+            <ValidationMessage For="@(() => form.WerkelijkEind)" />
+        </div>
+
+        @if (currentReservering.apparaat is Printer)
+        {
+            <div class="mb-3">
+                <label for="gram" class="form-label">Gram filament</label>
+                <div class="col-md-4">
+                    <input type="number" id="gram" class="form-control" min="0"
+                           @bind="form.Gram"
+                           @bind:event="oninput" />
+                </div>
+                <ValidationMessage For="@(() => form.Gram)" />
+            </div>
+        }
+        
+              
+        @if (errorMessage is not null)
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+
+        @if (opgeslagenPrijs is not null)
+        {
+            <div class="alert alert-success">
+                Gebruik succesvol geregistreerd. De totaalprijs van deze reservering is
+                <strong>@opgeslagenPrijs.Value.ToString("C", new CultureInfo("nl-NL"))</strong>.
+                <a href="/reservering" class="alert-link">Terug naar het overzicht</a>
+            </div>
+        }
+
+        <div class="form-group">
+            <button type="submit" class="btn btn-primary" disabled="@isSaving">Opslaan</button>
+            <button type="button" class="btn btn-light" @onclick="Cancel">Annuleren</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int ReserveringId { get; set; }
+
+   
+   
+    private Reservering? currentReservering;
+
+   
+   
+   
+    private FormModelRegistreerReservering form = new();
+
+   
+   
+    private bool isLoading = true;
+
+    private bool isSaving;
+    private string? errorMessage;
+    private decimal? opgeslagenPrijs;
+
+
+    @* Runs after parameters are set, and AGAIN whenever they change - so
+       navigating from /edit/3 to /edit/7 reloads correctly. (OnInitializedAsync
+       would run only once and keep showing apparaat 3.) 
+
+*@
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        currentReservering = await ReserveringService.HaalOpAsync(ReserveringId);
+        if (currentReservering is not null)
+        {
+            // ERHMNNN WHY ARE YOU DEFAULTING TO STUDNET ROLE??? SHOULDN YOU FIRST IMPLEMENT LOGGING IN??? 
+            form = new FormModelRegistreerReservering
+            {
+                Gram = 0,
+                Rol = GebruikerEnums.Student,
+                WerkelijkBegin = currentReservering.beginTijd,
+                WerkelijkEind = currentReservering.eindTijd
+            };
+        }
+
+        isLoading = false;
+    }
+
+    private async Task RegisterReservation()
+    {
+        isSaving = true;
+        errorMessage = null;
+        opgeslagenPrijs = null;
+
+        try
+        {
+            opgeslagenPrijs = await ReserveringService.RegistreerGebruikAsync(currentReservering!.id, form.WerkelijkBegin, form.WerkelijkEind, form.Gram, form.Rol);
+        }
+        // Error regarding logic e.g. overlapping reservations
+        catch (ReserveringGeweigerdException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        catch (ReserveringBetalingFoutException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        // Error regarding something weird happening. should not show
+        catch (ArgumentException ex)
+        {
+            errorMessage = $"Oopsies! {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    // https://stackoverflow.com/questions/62561926/blazor-navigation-manager-go-back o algo
+    private async Task Cancel()
+    {
+        await JSRuntime.InvokeVoidAsync("history.back");
+    }
+}

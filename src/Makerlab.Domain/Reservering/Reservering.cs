@@ -9,7 +9,14 @@ public class Reservering
     public DateTime beginTijd { get; private set; }
     public DateTime eindTijd { get; private set; }
 
+    public DateTime? werkelijkBegin { get; private set; }
+    public DateTime? werkelijkEind { get; private set; }
+    
+    public int? gramFilament { get; private set; }
+    public decimal? kosten { get; private set; }
+    public bool IsGeregistreerd => werkelijkEind.HasValue;
 
+    
     private Reservering() { }  
 
     public Reservering(int userId, Apparaat apparaat, DateTime beginTijd, DateTime eindTijd)
@@ -41,4 +48,13 @@ public class Reservering
         this.eindTijd = eindtijd;
     }
 
+    public void RegistreerGebruik(DateTime beginTijd, DateTime eindTijd, int gram, decimal cost)
+    {
+        werkelijkBegin = beginTijd;
+        werkelijkEind = eindTijd;
+        gramFilament = gram;
+        this.kosten = cost;
+
+    }
+    
 }
