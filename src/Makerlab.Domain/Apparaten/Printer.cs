@@ -9,13 +9,14 @@ public class Printer : Apparaat
     private Filamenttype filament;
     public override bool CertificateRequired => false;
     public override TimeSpan MaxSessieDuur => new TimeSpan(0, 12, 0, 0, 0);
-
-    // Takes the amount of grams, returns a price. For simplisity sake round grams upwards
-    // 
+    
     public override decimal BerekenBasiskosten(TimeSpan totalTime, int grams)
     {
-        throw new NotImplementedException();
+        // round hours upwards because fuck the students
+        decimal startedHours = (decimal)Math.Ceiling(totalTime.TotalHours);
+        return (grams * 0.05m) + (startedHours * 0.50m);
     }
+
     public enum Filamenttype
     {
         PLA,

@@ -11,6 +11,6 @@ public class VRSet : Apparaat
 
     public override decimal BerekenBasiskosten(TimeSpan totalTime, int grams)
     {
-        throw new NotImplementedException();
+        return 2.00m;
     }
 }

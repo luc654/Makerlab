@@ -7,7 +7,7 @@ public class Soldeerstation : Apparaat
     public override TimeSpan MaxSessieDuur => new TimeSpan(0, 4, 0, 0, 0);
     public override decimal BerekenBasiskosten(TimeSpan totalTime, int grams)
     {
-        throw new NotImplementedException();
+        return 0.00m;
     }
 
 

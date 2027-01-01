@@ -9,6 +9,9 @@ public class Snijder : Apparaat
 
     public override decimal BerekenBasiskosten(TimeSpan totalTime, int grams)
     {
-        throw new NotImplementedException();
+        // erhm why are you doing it * 1.00m :nerd
+        return (decimal)Math.Ceiling(totalTime.TotalMinutes / 10.0) * 1.00m;
     }
+
+
 }
