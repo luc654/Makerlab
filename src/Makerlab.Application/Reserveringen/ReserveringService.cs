@@ -106,6 +106,8 @@ public class ReserveringService
 
     public async Task<decimal> RegistreerGebruikAsync(int reserveringId, DateTime beginTijd, DateTime eindtijd, int gram, GebruikerEnums rol)
     {
+        
+        
         if (beginTijd == DateTime.MinValue || eindtijd == DateTime.MinValue)
             throw new ReserveringBetalingFoutException("Vul de werkelijke begin- en eindtijd in.");
 
@@ -113,6 +115,9 @@ public class ReserveringService
         if (reservering is null)
             throw new ReserveringGeweigerdException("Deze reservering bestaat niet.");
 
+        if (reservering.IsGeregistreerd)
+            throw new ReserveringGeweigerdException("Het gebruik van deze reservering is al geregistreerd.");
+        
         if (!isReservationDone(beginTijd))
             throw new ReserveringGeweigerdException("Reservering is nog niet begonnen.");
 
