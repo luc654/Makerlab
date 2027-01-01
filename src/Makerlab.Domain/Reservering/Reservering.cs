@@ -51,7 +51,7 @@ public class Reservering
         werkelijkBegin = beginTijd;
         werkelijkEind = eindTijd;
         gramFilament = gram;
-        this.kosten = kosten;
+        this.kosten = cost;
 
     }
 }
