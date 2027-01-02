@@ -1,0 +1,72 @@
+@page "/accounts"
+@using Makerlab.Application.Reserveringen
+@using Makerlab.Domain.Gebruiker
+@using Makerlab.Infrastructure.Identity
+@inject UserManager<ApplicationUser> UserManager
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+
+<h1>Accounts</h1>
+
+<a href="/accounts/add" class="btn btn-primary mb-3">Account handmatig toevoegen</a>
+
+@if (Users is null)
+{
+    <p>Laden...</p>
+}
+else
+{
+    <table>
+        <thead><tr>
+            <th>ID</th>
+            <th>Naam</th>
+            <th>Email</th>
+            <th>Wachtwoord</th>
+            <th>Rol</th>
+            <th></th><th></th>
+        </tr></thead>        <tbody>
+        @foreach (var u in Users)
+        {
+            <tr>
+                <td>@u.Id</td>
+                <td>@u.UserName</td>
+                <td>@u.Email</td>
+                <td>@u.PasswordHash</td>
+                <td>@(roleList[@u.Id])</td>
+                <td>
+                    <a href='/user/edit/@u.Id' class="btn btn-outline-dark" role="button">
+                        Aanpassen
+                    </a>
+                </td>
+                <td>
+                    <button class="btn btn-danger btn-sm" @onclick="() => Verwijder(u.Id)">Verwijderen</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+
+    private List<ApplicationUser> Users;
+    private Dictionary<string, string> roleList = new();
+    protected override async Task OnInitializedAsync()
+    {
+        // https://stackoverflow.com/questions/26357676/asp-net-identity-2-usermanager-get-all-users-async
+        Users = await UserManager.Users.ToListAsync();
+        
+        foreach (var user in  Users)
+        {
+            roleList[user.Id] = (await UserManager.GetRolesAsync(user)).FirstOrDefault() ?? "-";
+        }
+    }
+
+    private async Task Verwijder(string id)
+    {
+        // await ReserveringService.VerwijderAsync(id);
+        //
+        // // ! = null forgiving operator, means that reserveringen is not null despite being declared with a ?
+        // reserveringen!.RemoveAll(a => a.id == id);
+    }
+}
