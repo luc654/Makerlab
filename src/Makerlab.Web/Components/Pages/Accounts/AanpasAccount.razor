@@ -1,0 +1,183 @@
+@page "/user/edit/{userId}"
+@using Makerlab.Domain.Gebruiker
+@using Makerlab.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+
+@inject UserManager<ApplicationUser> UserManager
+@inject RoleManager<IdentityRole> RoleManager
+@inject IJSRuntime JSRuntime
+
+<h1>Account aanpassen</h1>
+<hr />
+
+@if (isLoading)
+{
+    <p><em>Laden...</em></p>
+}
+else if (currentUser is null)
+{
+    <p class="text-danger">Account niet gevonden.</p>
+    <button type="button" class="btn btn-light" @onclick="Cancel">Terug naar overzicht</button>
+}
+else
+{
+    <EditForm Model="form" OnValidSubmit="SaveAccount" FormName="account-aanpassen">
+
+        <DataAnnotationsValidator />
+
+        <div class="mb-3">
+            <label for="naam" class="form-label">Gebruikersnaam</label>
+            <div class="col-md-4">
+                <InputText id="naam" class="form-control" @bind-Value="form.Naam" />
+            </div>
+            <ValidationMessage For="@(() => form.Naam)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="email" class="form-label">E-mail</label>
+            <div class="col-md-4">
+                <InputText id="email" type="email" class="form-control" @bind-Value="form.Email" />
+            </div>
+            <ValidationMessage For="@(() => form.Email)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="wachtwoord" class="form-label">Nieuw wachtwoord</label>
+            <div class="col-md-4">
+                <InputText id="wachtwoord" type="password" class="form-control" @bind-Value="form.Wachtwoord" />
+            </div>
+            <small class="text-muted">Laat leeg om het huidige wachtwoord te houden.</small>
+        </div>
+
+        <div class="mb-3">
+            <label for="rol" class="form-label">Rol</label>
+            <div class="col-md-4">
+                <InputSelect id="rol" class="form-select" @bind-Value="form.Rol">
+                    @foreach (var rol in Enum.GetValues<GebruikerEnums>())
+                    {
+                        <option value="@rol">@rol</option>
+                    }
+                </InputSelect>
+            </div>
+        </div>
+
+        @if (errorMessage is not null)
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+
+        <div class="form-group">
+            <button type="submit" class="btn btn-primary" disabled="@isSaving">Opslaan</button>
+
+            <button type="button" class="btn btn-light" @onclick="Cancel">Annuleren</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public string UserId { get; set; } = "";
+
+    private ApplicationUser? currentUser;
+    private string? huidigeRol;
+
+    private AccountForm form = new();
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        currentUser = await UserManager.FindByIdAsync(UserId);
+
+        if (currentUser is not null)
+        {
+            huidigeRol = (await UserManager.GetRolesAsync(currentUser)).FirstOrDefault();
+
+            form = new AccountForm
+            {
+                Naam = currentUser.UserName ?? "",
+                Email = currentUser.Email ?? "",
+                Rol = Enum.TryParse<GebruikerEnums>(huidigeRol, out var rol) ? rol : GebruikerEnums.Student
+            };
+        }
+
+        isLoading = false;
+    }
+
+    private async Task SaveAccount()
+    {
+        isSaving = true;
+        errorMessage = null;
+
+        try
+        {
+            if (currentUser is null)
+            {
+                errorMessage = "Dit account bestaat niet meer.";
+                return;
+            }
+
+            if (!await RoleManager.RoleExistsAsync(form.Rol.ToString()))
+            {
+                errorMessage = $"De rol {form.Rol} bestaat nog niet in de database.";
+                return;
+            }
+
+            currentUser.UserName = form.Naam;
+            currentUser.Email = form.Email;
+
+            var result = await UserManager.UpdateAsync(currentUser);
+            if (!result.Succeeded)
+            {
+                errorMessage = Fouten(result);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(form.Wachtwoord))
+            {
+                var token = await UserManager.GeneratePasswordResetTokenAsync(currentUser);
+                result = await UserManager.ResetPasswordAsync(currentUser, token, form.Wachtwoord);
+                if (!result.Succeeded)
+                {
+                    errorMessage = Fouten(result);
+                    return;
+                }
+            }
+
+            if (huidigeRol != form.Rol.ToString())
+            {
+                result = await UserManager.RemoveFromRolesAsync(currentUser, await UserManager.GetRolesAsync(currentUser));
+                if (!result.Succeeded)
+                {
+                    errorMessage = Fouten(result);
+                    return;
+                }
+
+                result = await UserManager.AddToRoleAsync(currentUser, form.Rol.ToString());
+                if (!result.Succeeded)
+                {
+                    errorMessage = Fouten(result);
+                    return;
+                }
+            }
+
+            await Cancel();
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private static string Fouten(IdentityResult result) => string.Join(" ", result.Errors.Select(e => e.Description));
+
+    private async Task Cancel()
+    {
+        await JSRuntime.InvokeVoidAsync("history.back");
+    }
+}

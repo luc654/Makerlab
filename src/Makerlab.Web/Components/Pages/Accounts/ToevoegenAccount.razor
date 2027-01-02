@@ -1,0 +1,140 @@
+@page "/accounts/add"
+@using Makerlab.Domain.Gebruiker
+@using Makerlab.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+
+@inject UserManager<ApplicationUser> UserManager
+@inject RoleManager<IdentityRole> RoleManager
+@inject IJSRuntime JSRuntime
+
+<h1>Account toevoegen</h1>
+<hr />
+
+<EditForm Model="form" OnValidSubmit="SaveAccount" FormName="account-toevoegen">
+
+    <DataAnnotationsValidator />
+
+    <div class="mb-3">
+        <label for="naam" class="form-label">Gebruikersnaam</label>
+        <div class="col-md-4">
+            <InputText id="naam" class="form-control" @bind-Value="form.Naam" />
+        </div>
+        <ValidationMessage For="@(() => form.Naam)" />
+    </div>
+
+    <div class="mb-3">
+        <label for="email" class="form-label">E-mail</label>
+        <div class="col-md-4">
+            <InputText id="email" type="email" class="form-control" @bind-Value="form.Email" />
+        </div>
+        <ValidationMessage For="@(() => form.Email)" />
+    </div>
+
+    <div class="mb-3">
+        <label for="wachtwoord" class="form-label">Wachtwoord</label>
+        <div class="col-md-4">
+            <InputText id="wachtwoord" type="password" class="form-control" @bind-Value="form.Wachtwoord" />
+        </div>
+        <ValidationMessage For="@(() => form.Wachtwoord)" />
+    </div>
+
+    <div class="mb-3">
+        <label for="rol" class="form-label">Rol</label>
+        <div class="col-md-4">
+            <InputSelect id="rol" class="form-select" @bind-Value="form.Rol">
+                @foreach (var rol in Enum.GetValues<GebruikerEnums>())
+                {
+                    <option value="@rol">@rol</option>
+                }
+            </InputSelect>
+        </div>
+    </div>
+
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    <div class="form-group">
+        <button type="submit" class="btn btn-primary" disabled="@isSaving">Opslaan</button>
+
+        <button type="button" class="btn btn-light" @onclick="Cancel">Annuleren</button>
+    </div>
+</EditForm>
+
+@code {
+    private AccountForm form = new();
+
+    private bool isSaving;
+    private string? errorMessage;
+    private List<string> blacklist = new List<string>{"pieter", "david"};
+
+    private async Task SaveAccount()
+    {
+        isSaving = true;
+        errorMessage = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(form.Wachtwoord))
+            {
+                errorMessage = "Wachtwoord is verplicht.";
+                return;
+            }
+
+            if (form.Wachtwoord.Length < 6)
+            {
+                errorMessage = "Wachtwoord moet langer zijn dan 6 tekens";
+                return;
+            }
+
+            if (blacklist.Any(form.Naam.ToLower().Contains))
+            {
+                errorMessage = $"Naam {form.Naam} wordt niet toegestaan";
+                return;
+            }
+
+            if (await UserManager.FindByEmailAsync(form.Email) != null)
+            {
+                errorMessage = $"Account met mail {form.Email} bestaat al";
+                return;
+            }
+                
+
+            if (!await RoleManager.RoleExistsAsync(form.Rol.ToString()))
+            {
+                errorMessage = $"De rol {form.Rol} bestaat nog niet in de database.";
+                return;
+            }
+
+            var user = new ApplicationUser { UserName = form.Naam, Email = form.Email, EmailConfirmed = true };
+
+            var result = await UserManager.CreateAsync(user, form.Wachtwoord);
+            if (!result.Succeeded)
+            {
+                errorMessage = Fouten(result);
+                return;
+            }
+
+            result = await UserManager.AddToRoleAsync(user, form.Rol.ToString());
+            if (!result.Succeeded)
+            {
+                errorMessage = Fouten(result);
+                return;
+            }
+
+            await Cancel();
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private static string Fouten(IdentityResult result) => string.Join(" ", result.Errors.Select(e => e.Description));
+
+    private async Task Cancel()
+    {
+        await JSRuntime.InvokeVoidAsync("history.back");
+    }
+}
