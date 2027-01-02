@@ -1,12 +1,12 @@
 <div class="brand">Makerlab</div>
 <ul class="nav">
+    <AuthorizeView>
+        <Authorized>
     <li><NavLink href="" Match="NavLinkMatch.All">Home</NavLink></li>
     <li><NavLink href="/apparaten" Match="NavLinkMatch.All">View apparaten </NavLink></li>
     <li><NavLink href="/reservering" Match="NavLinkMatch.All">View reserveringen </NavLink></li>
     <li><NavLink href="/reservering/timeblocks" Match="NavLinkMatch.All">View timeblocks </NavLink></li>
     <li><NavLink href="/accounts" Match="NavLinkMatch.All">View accounts </NavLink></li>
-    <AuthorizeView>
-        <Authorized>
             <li><NavLink href="Account/Manage">@context.User.Identity?.Name</NavLink></li>
             <li>
                 <form action="Account/Logout" method="post">
