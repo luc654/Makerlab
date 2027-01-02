@@ -1,5 +1,6 @@
 using Makerlab.Application.Apparaten;
 using Makerlab.Application.Reserveringen;
+using Makerlab.Domain.Gebruiker;
 using Makerlab.Infrastructure;
 using Makerlab.Web.Components;
 using Microsoft.EntityFrameworkCore;
@@ -61,7 +62,22 @@ using (var scope = app.Services.CreateScope())
 }
 
 
+// Add roles to roleManager  
+using (var scope = app.Services.CreateScope())
+{
+    var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<MakerLabDBContext>>();
+    using var db = factory.CreateDbContext();
+    db.Database.Migrate();
+    MainSeeder.Seed(db);
 
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    // loop through each role in GebruikerEnums and add it
+    foreach (var rol in Enum.GetNames<GebruikerEnums>())
+    {
+        if (!await roleManager.RoleExistsAsync(rol))
+            await roleManager.CreateAsync(new IdentityRole(rol));
+    }
+}
 
 if (!app.Environment.IsDevelopment())
 {
